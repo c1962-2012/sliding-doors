@@ -544,7 +544,24 @@
   $e("edcambox").hidden = false;
   setInterval(function () { try { if (camLive && !playing && vid && !$e("edmodal").hidden) frame(); } catch (e) {} }, 66);
   // 1) 📷 Prepara la webcam: la accende sopra la clip SOLO per sistemarla (non registra)
+  // webcam, voce e sottotitoli sono del Completo: chi ha il Pro paga solo la differenza (1,50 €), chi è in prova vede le 4 caselle
+  function needFull(anchor) {
+    if (typeof window.hasSubs === "function" && window.hasSubs()) return false;
+    if (typeof isPro === "function" && isPro()) {
+      var id = "edupg_" + (anchor && anchor.id || "x"), ub = $e(id);
+      if (!ub) { ub = document.createElement("div"); ub.id = id; ub.style.cssText = "margin-top:8px;padding:10px;border:2px solid #9147ff;border-radius:10px;background:#1f1a2e;font-size:13px;line-height:1.4";
+        var t1 = document.createElement("div"); t1.textContent = "📷 Webcam, 🎙 voce e 💬 sottotitoli automatici sono nel Completo.";
+        var t2 = document.createElement("div"); t2.textContent = "Hai già il Pro: paghi solo la differenza, 1,50 €."; t2.style.fontWeight = "700";
+        var bb = document.createElement("button"); bb.type = "button"; bb.textContent = "🏆 Passa al Completo · 1,50 €"; bb.style.cssText = "margin-top:8px;background:#9147ff;color:#fff;border:none;border-radius:8px;padding:9px 14px;font-weight:800;cursor:pointer"; bb.onclick = function () { window.open(GUMROAD_UPGRADE_URL, "_blank", "noopener"); };
+        var t3 = document.createElement("div"); t3.textContent = "Dopo l'acquisto incolla il codice in ⭐ Passa a Pro → «Hai già un codice?»."; t3.style.cssText = "margin-top:6px;color:#adadb8;font-size:12px";
+        ub.appendChild(t1); ub.appendChild(t2); ub.appendChild(bb); ub.appendChild(t3);
+        if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(ub, anchor.nextSibling); }
+      ub.hidden = false; return true; }
+    var pm = document.getElementById("promodal"); if (pm) { pm.hidden = false; var ms = document.getElementById("promsg"); if (ms) ms.textContent = "📷 Webcam, 🎙 voce e 💬 sottotitoli sono nel Completo (4,50 €)."; }
+    return true;
+  }
   function camStart(cb) {
+    if (needFull($e("edcammsg"))) return;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $e("edcammsg").textContent = "Questo browser non permette di usare la webcam."; return; }
     var dev = $e("edcam").value, vc = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } };
     if (dev) vc.deviceId = { exact: dev };
@@ -629,6 +646,7 @@
   }
   $e("edvodel").onclick = function () { setVoice(null); voiceFor = null; $e("edvomsg").textContent = "Commento tolto."; };
   $e("edvorec").onclick = function () {
+    if (needFull($e("edvomsg"))) return;
     var btn = this;
     if (micRec) { if (micRec.state === "recording") micRec.stop(); return; }
     if (playing) return;
@@ -675,7 +693,7 @@
   $e("edsubgo").onclick = function () {
     var btn = this; if (typeof recBlob === "undefined" || !recBlob) return;
     // i sottotitoli sono solo nella versione Pro + Sottotitoli (5 €) o con l'aggiunta (1,50 €)
-    if (typeof window.hasSubs === "function" && !window.hasSubs()) { var pm = document.getElementById("promodal"); if (pm) { pm.hidden = false; var ms = document.getElementById("promsg"); if (ms) ms.textContent = "💬 I sottotitoli automatici sono nella versione Pro + Sottotitoli (5 €). Se hai già Pro, aggiungili con 1,50 €."; } return; }
+    if (needFull($e("edsubmsg"))) return;
     if (!sttOk()) { $e("edsubask").hidden = false; $e("edsubmsg").textContent = ""; return; }
     btn.disabled = true; $e("edsubmsg").textContent = "Preparo il riconoscimento vocale… (la prima volta può volerci qualche minuto)";
     var src = (voiceBlob && $e("edsubsrc").value === "voce") ? voiceBlob : (origBlob || recBlob);
