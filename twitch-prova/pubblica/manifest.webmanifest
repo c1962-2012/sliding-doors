@@ -1,0 +1,14 @@
+{
+  "name": "Save That Second",
+  "short_name": "Save That Second",
+  "description": "Go back in any Twitch or YouTube live, record the best moment and share it.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0e0e10",
+  "theme_color": "#0e0e10",
+  "icons": [
+    { "src": "icona-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

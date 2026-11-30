@@ -120,7 +120,16 @@ self.addEventListener("fetch", e => {
   })));
 });
 `);
-// Rivedi (app separata per le dirette Twitch): pubblicata in /rivedi/
-const rivedi = path.join(__dirname, "..", "twitch-prova", "pubblica", "index.html");
-if (fs.existsSync(rivedi)) { fs.mkdirSync(path.join(out, "rivedi"), { recursive: true }); fs.copyFileSync(rivedi, path.join(out, "rivedi", "index.html")); }
+// Save That Second (app separata per le dirette Twitch e YouTube): tutti i file di twitch-prova/pubblica
+// vanno in /savethatsecond/ e anche nel vecchio indirizzo /rivedi/ (così i link vecchi aprono la versione nuova).
+// Restano fuori i file di prova (prova-*), le vecchie icone Rewind e la scheda prodotto (solo in italiano, non collegata).
+const sts = path.join(__dirname, "..", "twitch-prova", "pubblica");
+if (fs.existsSync(path.join(sts, "index.html"))) {
+  const files = fs.readdirSync(sts).filter(f => !/^prova-|^rewind-|^scheda/i.test(f) && fs.statSync(path.join(sts, f)).isFile());
+  for (const dest of ["savethatsecond", "rivedi"]) {
+    fs.mkdirSync(path.join(out, dest), { recursive: true });
+    for (const f of files) fs.copyFileSync(path.join(sts, f), path.join(out, dest, f));
+  }
+  console.log("Save That Second:", files.length, "file →", files.join(", "));
+}
 console.log("sito pronto in", out, "versione", version);

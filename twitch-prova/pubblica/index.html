@@ -1,10 +1,15 @@
 <!doctype html>
-<html lang="it">
+<html lang="it" translate="no">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rivedi</title>
-<meta name="description" content="Rivedi qualsiasi momento della tua diretta Twitch mentre è ancora in corso, taglia il pezzo e registralo.">
+<title>Save That Second</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0e0e10">
+<link rel="icon" href="icona-192.png">
+<link rel="apple-touch-icon" href="icona-512.png">
+<meta name="description" content="Save That Second: torna indietro in qualsiasi momento della tua diretta Twitch mentre è ancora in corso, taglia il pezzo e registralo.">
 <style>
 :root{--bg:#0e0e10;--card:#18181b;--card2:#1f1f23;--line:#2f2f35;--fg:#efeff1;--mut:#adadb8;--acc:#9147ff;--acc2:#bf94ff;--hot:#ff6b4a}
 *{box-sizing:border-box}
@@ -42,6 +47,7 @@ button.ghost{background:transparent;border:1px solid var(--line);color:var(--fg)
 .track{position:relative;padding:6px 0}
 #seek{width:100%;accent-color:var(--acc);margin:0}
 #mtr{margin-top:22px}
+#phead{position:absolute;top:-4px;width:3px;height:28px;margin-left:-1px;background:#fff;border-radius:2px;box-shadow:0 0 0 1px #000;z-index:5;pointer-events:none;display:none}
 #mseg{position:absolute;top:1px;height:18px;min-width:12px;background:rgba(245,197,24,.6);border-top:2px solid #f5c518;border-bottom:2px solid #f5c518;pointer-events:auto;cursor:grab;display:none;z-index:4;touch-action:none;box-sizing:border-box}
 #mseg:active{cursor:grabbing}
 #mgrip{position:absolute;top:24px;width:34px;height:18px;margin-left:-17px;border-radius:9px;background:#f5c518;color:#1b1700;font-weight:700;font-size:13px;line-height:18px;text-align:center;cursor:grab;z-index:6;display:none;touch-action:none;user-select:none;box-shadow:0 0 0 1px #000}
@@ -127,6 +133,56 @@ body.recording .rbox:has(.stage)>:not(.rvid){visibility:hidden}
  #mhowtxt{flex-basis:100%;font-size:13px;line-height:1.5;background:var(--card2);padding:8px;border-radius:8px}
  .live{font-size:11px}
 }
+.probtn{background:#f5c518;color:#1b1700;border:none;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700}
+.probtn:hover{background:#ffd84a}
+.promodal{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:3000;display:flex;align-items:center;justify-content:center;padding:16px}
+.promodal[hidden]{display:none}
+.procard{background:var(--card2);border:1px solid #3a3a44;border-radius:14px;padding:22px;width:min(720px,100%);max-height:92vh;overflow:auto}
+.procols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:600px){.procols{grid-template-columns:1fr}}
+.pcol{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.pcol.pro{border:2px solid #f5c518}
+.ph3{font-size:16px;font-weight:700;margin-bottom:6px}
+.pcol ul{margin:0;padding-left:18px}.pcol li{margin:5px 0}
+.price{font-size:28px;font-weight:800;margin:12px 0 8px}.price span{display:block;font-size:12px;font-weight:400;color:var(--mut)}
+.buy{width:100%;background:#f5c518;color:#1b1700;font-size:15px;font-weight:800;padding:11px;border:none;border-radius:8px}
+.code{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px;font-size:13px}.code input{flex:1;min-width:200px}
+.wm{position:absolute;left:50%;bottom:60px;transform:translateX(-50%);z-index:5;pointer-events:none;background:none;color:#fff;opacity:.45;font-weight:800;font-size:clamp(16px,2.2vw,30px);padding:4px 10px;letter-spacing:.02em;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.wm.p1{left:16px;top:16px;bottom:auto;transform:none}.wm.p2{left:auto;right:16px;top:16px;bottom:auto;transform:none}
+.wm{display:none}
+.stage>.wm[data-on="1"]{display:block}
+.trialbadge{font-size:12px;font-weight:600;background:#2a2140;color:#d6c6ff;border:1px solid #5b3fa0;border-radius:999px;padding:3px 10px}
+.trialbadge.pro{background:#3a2f00;color:#f5c518;border-color:#f5c518}
+body.locked .grid,body.locked .bar,body.locked .sub,body.locked .strip,body.locked #rbox{display:none!important}
+body.locked #proclose{display:none}
+.langsel{background:var(--card2);color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600;margin-left:auto}
+.pagebtn{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:13px;font-weight:600}
+h1{flex-wrap:wrap}
+.langpick{position:fixed;inset:0;z-index:5000;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:16px}
+.langpick-card{background:var(--card2);border:1px solid #3a3a44;border-radius:14px;padding:24px;width:min(560px,100%);text-align:center}
+.langpick-title{font-size:22px;font-weight:800}.langpick-sub{color:var(--mut);margin:4px 0 16px}
+.langpick-list{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
+@media(max-width:560px){.langpick-list{grid-template-columns:repeat(2,1fr)}}
+.langpick-list button{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:10px 6px;font-size:14px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:4px}
+.langpick-list button .flag{font-size:15px;font-weight:800;background:#9147ff;color:#fff;border-radius:6px;padding:3px 8px;letter-spacing:.05em}
+.langpick-list button.on{border-color:#9147ff;background:#2a2140}
+.langpick-ok{width:100%;padding:12px;font-size:15px}
+.pagemodal{position:fixed;inset:0;z-index:4000;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px}
+.pagemodal[hidden]{display:none}
+.pagecard{background:var(--card2);border:1px solid #3a3a44;border-radius:14px;padding:22px 26px;width:min(680px,100%);max-height:90vh;overflow:auto;line-height:1.55}
+.pagecard h2{margin:0 0 10px;font-size:20px}.pagecard h3{margin:18px 0 6px;font-size:16px}
+.pagesteps{padding-left:20px}.pagesteps li{margin:8px 0}
+.pagefaq{margin:8px 0}.pagever{color:var(--mut);font-size:12px;margin-top:16px}
+.pageclose{float:right;font-size:22px}
+.termsmodal{z-index:4500}
+.pagelang{display:block;margin:0 34px 12px 0;padding:6px 12px;font-size:13px}
+.termsok{width:100%;margin-top:14px;padding:11px;font-size:15px}
+body.yt #open,body.yt #pan{display:none!important}
+#msgs iframe{display:block;height:100%}
+.plat{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.pf{background:var(--card);border:none;border-radius:0;padding:9px 14px;font-size:14px;font-weight:700;color:var(--mut)}
+.pf.on{background:#9147ff;color:#fff}
+#pfYt.on{background:#e62117}
 .why{color:var(--mut);font-size:12px}
 .mood{font-size:14px}
 .chips span{display:inline-block;background:#2a2140;color:var(--acc2);border-radius:999px;padding:2px 9px;margin:0 4px 4px 0;font-size:12px}
@@ -139,6 +195,12 @@ body.recording .rbox:has(.stage)>:not(.rvid){visibility:hidden}
 #rdrag{cursor:move;user-select:none;gap:8px}
 #rdrag .ri{flex:1}
 .rhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;font-size:14px}
+.fmtbox{position:absolute;z-index:6;border:2px dashed #f5c518;box-shadow:0 0 0 9999px rgba(0,0,0,.55);cursor:move;touch-action:none;box-sizing:border-box}
+.fmtbox[hidden]{display:none}
+.fmtbox .fmtrs{position:absolute;right:-2px;bottom:-2px;width:18px;height:18px;background:#f5c518;border-radius:4px 0 0 0;cursor:nwse-resize}
+.fmtbox .fmtlab{position:absolute;left:4px;top:4px;max-width:calc(100% - 8px);background:#f5c518;color:#111;font:700 10px/1.2 system-ui,sans-serif;padding:1px 5px;border-radius:3px;pointer-events:none}
+.stage .fmtbox{border:none;box-shadow:none;cursor:default}.stage .fmtbox .fmtrs,.stage .fmtbox .fmtlab{display:none}
+.fmtbox>.wm{display:none}.stage .fmtbox>.wm[data-on="1"]{display:block}.stage.fmtcrop>.wm{display:none!important}
 .rvid{position:relative;aspect-ratio:16/9;background:#000;border-radius:6px;overflow:hidden}
 #rp{position:absolute;inset:0;isolation:isolate}
 #pl{isolation:isolate}
@@ -154,10 +216,11 @@ body.recording .rbox:has(.stage)>:not(.rvid){visibility:hidden}
 </style>
 </head>
 <body>
-<h1>⏪ Rivedi</h1>
-<p class="sub">Scrivi il nome del tuo canale Twitch (o incolla il link della diretta) e premi Collegati. L'app se lo ricorda per la prossima volta.</p>
+<h1 style="display:flex;align-items:center;gap:10px"><span class="brand"><img src="icona-192.png" alt="" style="width:30px;height:30px;vertical-align:middle;margin-right:6px">Save That Second</span> <span id="trialbadge" class="trialbadge" hidden></span><button id="probtn" class="probtn">⭐ Passa a Pro</button></h1>
+<p class="sub">Scegli Twitch o YouTube, scrivi il canale o incolla il link e premi Collegati. L'app se lo ricorda per la prossima volta.</p>
 <div class="bar">
-<input id="ch" placeholder="nome del canale, es. ilmasseo" autocomplete="off">
+<span class="plat"><button id="pfTw" class="pf on" type="button">🟣 Twitch</button><button id="pfYt" class="pf" type="button">🔴 YouTube</button></span>
+<input id="ch" placeholder="nome del canale Twitch" autocomplete="off">
 <button id="go">Collegati</button>
 <span id="st" style="align-self:center;color:var(--mut);font-size:13px"></span>
 </div>
@@ -170,7 +233,7 @@ body.recording .rbox:has(.stage)>:not(.rvid){visibility:hidden}
 <div class="grid">
 <div style="min-width:0"><div class="video">
 <div class="live" id="live" hidden><b id="livebadge">LIVE</b><span id="chname"></span> · ascolto da <span id="dur">0 min</span></div>
-<div id="pl" hidden style="position:absolute;inset:0"></div>
+<div id="pl" hidden style="position:absolute;inset:0"></div><div class="wm" translate="no">⏱️ Made with Save That Second</div>
 <div class="ph" id="ph"><div style="font-size:42px">▶</div><div>Qui ci sarebbe il video della diretta.</div><div id="lnk"></div></div>
 <div id="pan" hidden>
 <div class="ph2"><b style="font-size:15px" id="ptitle">Ecco cosa è successo</b><button class="x" id="close" aria-label="Chiudi">×</button></div>
@@ -185,20 +248,50 @@ body.recording .rbox:has(.stage)>:not(.rvid){visibility:hidden}
 </div>
  </div>
 <div class="strip">
-<button id="rtoggle" hidden>⏪ Rivedi</button>
+<button id="rtoggle" hidden>⏪ Torna indietro</button>
 <button id="mute" class="ghost" hidden>🔇 Audio diretta: spento</button>
 <button id="open" class="ghost" hidden>⟲ Cosa mi sono perso?</button>
 </div>
 </div>
 <div class="chat"><h2>Chat della diretta (vera)</h2><div id="msgs"><p style="color:var(--mut)">Collegati a un canale per vedere la chat.</p></div></div>
 </div>
+<div id="promodal" class="promodal" hidden>
+<div class="procard">
+<button class="x" id="proclose" aria-label="Chiudi" style="float:right">×</button>
+<div id="protitle" style="font-size:22px;font-weight:700">⭐ Save That Second Pro</div>
+<div id="prosub" style="color:var(--mut);margin:2px 0 14px">Le tue clip migliori, pronte per i social.</div>
+<div class="procols">
+<div class="pcol"><div class="ph3">Prova gratuita · 15 giorni</div><ul>
+<li>⏪ Torna indietro nella diretta mentre va avanti</li>
+<li>✂ Scegli il pezzo con le maniglie</li>
+<li>⏺ Registra in <b>720p</b></li>
+<li>Marchio «Save That Second» sulla clip</li>
+<li>📤 Salva e condividi</li></ul></div>
+<div class="pcol pro"><div class="ph3">Pro</div><ul>
+<li>Tutto quello della versione gratis</li>
+<li>⏺ Registra in <b>Full HD 1080p</b></li>
+<li><b>Nessun marchio</b> sulla clip</li>
+<li><b>Clip illimitate</b></li>
+<li>✏️ Testo con 20 stili di scrittura, 400 emoji e musica sulle clip</li>
+<li>💬 Sottotitoli automatici dal parlato <b>(versione con sottotitoli)</b></li>
+<li>🎬 Effetti, filtri e animazioni del testo</li>
+<li>🎞 Unisci più clip con le transizioni</li>
+<li>📤 Pronte da pubblicare su TikTok, Instagram, YouTube, WhatsApp</li></ul>
+<div class="price">3,50 €<span>una volta sola · per sempre</span></div>
+<div class="price" style="font-size:20px">5,00 €<span>Pro + Sottotitoli</span></div>
+<button id="probuy" class="buy">Acquista Save That Second Pro</button>
+<button id="proupg" class="buy" hidden style="margin-top:8px;background:#1f6f9f">💬 Aggiungi i sottotitoli · 1,50 €</button>
+</div></div>
+<div class="code"><span>Hai già un codice?</span><input id="procode" placeholder="incolla qui il codice ricevuto per email"><button id="procheck">Attiva</button></div>
+<div id="promsg" class="ri"></div>
+</div></div>
 <div id="recbar" hidden><span id="recbart">● REC 0:00</span><button id="recstop">⏹ Ferma registrazione</button></div>
 <div class="rbox" id="rbox" hidden>
-<div class="rhead" id="rdrag"><b>⏪ Rivedi</b><span class="ri">trascinami da qui · la diretta continua</span><button class="x" id="rclose" aria-label="Chiudi">×</button></div>
-<div class="rvid"><div id="rp" style="visibility:hidden"></div><div id="rph" class="rph">Carico il video di 5 minuti fa…</div></div>
+<div class="rhead" id="rdrag"><b>⏪ Torna indietro</b><span class="ri">trascinami da qui · la diretta continua</span><button class="x" id="rclose" aria-label="Chiudi">×</button></div>
+<div class="rvid"><div id="rp" style="visibility:hidden"></div><div class="wm" translate="no">⏱️ Made with Save That Second</div><div id="rph" class="rph">Carico il video di 5 minuti fa…</div></div>
 <div id="remote" class="remote">
 <div class="rtop"><span id="rstate" class="rs live">Pronto</span><span id="rinfo" class="ri"></span></div>
-<div class="track" id="mtr"><div id="mseg"></div><input type="range" id="seek" min="0" max="1000" value="1000" step="1" aria-label="Barra del tempo"><div id="dots"></div><div id="mgrip" title="Sposta inizio e fine insieme">⇔</div><div id="hin" class="hnd" title="Inizio del pezzo"><span class="htip"></span></div><div id="hout" class="hnd" title="Fine del pezzo"><span class="htip"></span></div></div>
+<div class="track" id="mtr"><div id="mseg"></div><input type="range" id="seek" min="0" max="1000" value="1000" step="1" aria-label="Barra del tempo"><div id="dots"></div><div id="phead" title="Punto del video"></div><div id="mgrip" title="Sposta inizio e fine insieme">⇔</div><div id="hin" class="hnd" title="Inizio del pezzo"><span class="htip"></span></div><div id="hout" class="hnd" title="Fine del pezzo"><span class="htip"></span></div></div>
 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;color:var(--mut);margin-top:-18px"><span id="zl"></span><button id="zout" hidden style="background:#3a2f00;border:1px solid #f5c518;color:#f5c518;padding:2px 8px;font-size:11px">🔍 tutta la diretta</button><span id="zr"></span></div>
 <div id="cutind" class="cutind" hidden><span><i style="color:#2ecc71">▶</i> Inizio <b id="ci_a">–</b></span><span><i style="color:#ff5a4a">■</i> Fine <b id="ci_b">–</b></span><span>⏱ Durata <b id="ci_d">–</b></span></div>
 <div id="mlab" class="ri" style="margin-top:2px"></div>
@@ -218,8 +311,9 @@ body.recording .rbox:has(.stage)>:not(.rvid){visibility:hidden}
 <div class="recrow">
 <b>⏺ Registra</b>
 <label style="color:#f5c518;display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="usecut" checked style="margin:0">solo il pezzo scelto ✂</label>
-<label>cosa <select id="rsrc"><option value="rp">la finestrella Rivedi</option><option value="pl">la diretta</option></select></label>
-<label>qualità <select id="rq"><option value="480">480p</option><option value="720">720p</option><option value="1080" selected>1080p Full HD</option></select></label>
+<label>cosa <select id="rsrc"><option value="rp">la finestrella Save That Second</option><option value="pl">la diretta</option></select></label>
+<label>formato <select id="rfmt"><option value="169">16:9 orizzontale</option><option value="916">9:16 verticale</option><option value="11">1:1 quadrato</option></select></label>
+<label>qualità <select id="rq"><option value="480">480p</option><option value="720" selected>720p</option><option value="1080">1080p Full HD (Pro)</option></select></label>
 <button id="recbtn" class="recb">⏺ Registra</button>
 <button id="savebtn" class="recb" hidden>💾 Salva</button>
 <button id="sharebtn" class="recb" hidden>📤 Salva e condividi</button>
@@ -231,7 +325,7 @@ body.recording .rbox:has(.stage)>:not(.rvid){visibility:hidden}
 <button id="bigbtn">⛶ Ingrandisci</button>
 <span id="rectime" class="ri"></span>
 <span class="ri" style="flex-basis:100%">Pubblica solo clip del tuo canale o con il permesso dello streamer.</span>
-<video id="recprev" hidden controls muted style="width:100%;max-height:220px;background:#000;border-radius:6px;margin-top:4px"></video>
+<video id="recprev" hidden controls style="width:100%;max-height:220px;background:#000;border-radius:6px;margin-top:4px"></video>
 <div id="trim" hidden>
 <div class="ttrack"><div id="tsel"></div><input type="range" id="tin" min="0" max="1000" value="0" step="1" aria-label="Inizio del taglio"><input type="range" id="tout" min="0" max="1000" value="1000" step="1" aria-label="Fine del taglio"></div>
 <div class="trow"><span id="tlab" class="ri"></span><button id="tplay">▶ Anteprima taglio</button><button id="tcut" class="recb">✂ Taglia</button><button id="tundo" hidden>↩ Annulla taglio</button></div>
@@ -266,8 +360,31 @@ async function findVodFree(){
  }catch(e){$("rph").textContent="Non riesco a trovare la registrazione di "+c+"."}
  finally{done();vodLoading=null}
 }
+
+function connectYT(raw){
+ if(ws){try{ws.close()}catch(e){}ws=null}
+ ch="YouTube";start=Date.now();try{localStorage.setItem("rivedi_ch",raw)}catch(e){}
+ msgs=[];users={};byMin={};phrases={};words={};emotes={};
+ if(rp){$("rp").innerHTML="";rp=null}if(player){$("pl").innerHTML="";player=null}
+ document.body.classList.add("yt");vod=null;mode="live";$("open").hidden=true;$("pan").hidden=true;$("keybar").hidden=true;
+ $("msgs").innerHTML="";const f=document.createElement("iframe");f.src="https://www.youtube.com/live_chat?v="+ytId+"&embed_domain="+location.hostname;f.style.cssText="width:100%;height:100%;border:0;min-height:300px";f.title="YouTube chat";$("msgs").appendChild(f);
+ $("st").textContent="Collegato a YouTube. Puoi già tornare indietro con il telecomando sotto il video.";
+ $("chname").textContent="YouTube";$("rtoggle").hidden=false;$("mute").hidden=false;$("live").hidden=false;
+ $("lnk").innerHTML="";const a=document.createElement("a");a.href="https://www.youtube.com/watch?v="+ytId;a.target="_blank";a.rel="noopener";a.textContent="Apri su YouTube";$("lnk").appendChild(a);
+ playLive();
+}
+let pick=(()=>{try{return localStorage.getItem("rivedi_pf")||"twitch"}catch(e){return "twitch"}})();
+function setPick(v,clear){pick=v;try{localStorage.setItem("rivedi_pf",v)}catch(e){}$("pfTw").classList.toggle("on",v==="twitch");$("pfYt").classList.toggle("on",v==="yt");$("ch").placeholder=v==="yt"?"link della diretta o del video YouTube":"nome del canale Twitch";if(clear)$("ch").value=""}
+$("pfTw").onclick=()=>setPick("twitch",true);$("pfYt").onclick=()=>setPick("yt",true);setPick(pick,false);
 function connect(){
- const name=$("ch").value.trim().toLowerCase().replace(/^#|.*twitch\.tv\//,"").split(/[/?]/)[0];
+ if(document.body.classList.contains("locked"))return;
+ const raw=$("ch").value.trim();ytId=ytParse(raw);
+ if(ytId&&pick!=="yt")setPick("yt",false);
+ if(!ytId&&pick==="yt"){$("st").textContent=raw?"Questo non è un link di YouTube: copia il link dalla barra degli indirizzi di YouTube.":"Incolla prima il link di YouTube.";return}platform=ytId?"yt":"twitch";LAG=ytId?8:90;
+ if(ytId)return connectYT(raw);
+ if(document.body.classList.contains("yt")){$("pl").innerHTML="";$("rp").innerHTML="";player=null;rp=null;mode="live"}
+ document.body.classList.remove("yt");
+ const name=raw.toLowerCase().replace(/^#|.*twitch\.tv\//,"").split(/[/?]/)[0];
  if(!name){$("st").textContent="Scrivi prima il nome di un canale.";return}
  if(ws)ws.close();
  ch=name;start=Date.now();try{localStorage.setItem("rivedi_ch",name)}catch(e){}msgs=[];users={};byMin={};phrases={};words={};emotes={};
@@ -311,27 +428,99 @@ async function findVod(){
 const PARENT=location.hostname||"localhost";
 let resumes=[];
 let player=null,rp=null,mode="live",seekTarget=0,liveWasMuted=true;
-const LAG=90;
+let LAG=90;
 const qp=new URLSearchParams(location.search);
 function fmt(sec){sec=Math.max(0,Math.round(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),x=sec%60;return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(x).padStart(2,"0")}
 function clock(t){const d=new Date(t);return d.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}
+
+// ---- YouTube: lettore con gli stessi comandi del lettore Twitch ----
+let platform="twitch",ytId=null;
+function ytParse(v){const m=String(v).match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|live\/|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/);return m?m[1]:null}
+function loadYT(cb){
+ if(window.YT&&YT.Player)return cb();
+ (window._ytq=window._ytq||[]).push(cb);
+ if(window._ytl)return;window._ytl=1;
+ window.onYouTubeIframeAPIReady=()=>{(window._ytq||[]).forEach(f=>{try{f()}catch(e){}});window._ytq=[]};
+ const sc=document.createElement("script");sc.src="https://www.youtube.com/iframe_api";document.head.appendChild(sc);
+}
+function YTP(elId,o){
+ const self=this;self.h={};self.ready=false;self.q=[];
+ const el=document.getElementById(elId);el.innerHTML="";const inner=document.createElement("div");el.appendChild(inner);
+ self.p=new YT.Player(inner,{width:"100%",height:"100%",videoId:o.videoId,playerVars:Object.assign({autoplay:o.autoplay?1:0,playsinline:1,rel:0,modestbranding:1,cc_load_policy:0,iv_load_policy:3},o.start>0?{start:Math.floor(o.start)}:{}),
+  events:{onReady:()=>{self.ready=true;try{if(o.muted)self.p.mute();else self.p.unMute();if(o.autoplay)self.p.playVideo()}catch(e){}const q=self.q;self.q=[];q.forEach(f=>f());self.fire("ready")},
+   onStateChange:e=>{if(e.data===1){try{self.p.unloadModule("captions");self.p.unloadModule("cc")}catch(x){}self.fire("play");self.fire("playing")}else if(e.data===2)self.fire("pause");else if(e.data===0)self.fire("ended")}}});
+}
+YTP.prototype={
+ call(f){if(this.ready)try{f()}catch(e){}else this.q.push(f)},
+ fire(k){(this.h[k]||[]).forEach(f=>{try{f()}catch(e){}})},
+ addEventListener(k,f){(this.h[k]=this.h[k]||[]).push(f)},
+ getCurrentTime(){try{return this.ready?this.p.getCurrentTime()||0:0}catch(e){return 0}},
+ getDuration(){try{return this.ready?this.p.getDuration()||0:0}catch(e){return 0}},
+ isPaused(){try{return !this.ready||this.p.getPlayerState()!==1}catch(e){return true}},
+ isLive(){try{const d=this.p.getVideoData();return !!(d&&d.isLive)}catch(e){return false}},
+ play(){this.call(()=>this.p.playVideo())},pause(){this.call(()=>this.p.pauseVideo())},
+ seek(t){this.call(()=>this.p.seekTo(Math.max(0,t),true))},
+ setMuted(m){this.call(()=>m?this.p.mute():this.p.unMute())},getMuted(){try{return this.ready?this.p.isMuted():true}catch(e){return true}},
+ setVolume(v){this.call(()=>this.p.setVolume(Math.round(v*100)))},getVolume(){try{return this.ready?this.p.getVolume()/100:1}catch(e){return 1}},
+ getQuality(){try{return this.ready?this.p.getPlaybackQuality():"auto"}catch(e){return "auto"}},setQuality(){},getQualities(){return []},
+ setChannel(){},getVideo(){return ytId},setVideo(id,t){this.call(()=>{this.p.seekTo(Math.max(0,t||0),true);this.p.playVideo()})}
+};
+function newPlayer(el,o){
+ if(platform==="yt")return new YTP(el,{videoId:ytId,autoplay:o.autoplay!==false,muted:!!o.muted,start:el==="rp"?(o.startSec||0):(vod&&vod.past?0:undefined)});
+ return new Twitch.Player(el,o);
+}
+// YouTube diretta: se all'inizio c'era la pubblicità, il tempo di partenza era sbagliato (troppo vicino ad adesso).
+// Ogni 3 secondi lo ricalcolo dal lettore grande e tengo il più vecchio: la pubblicità non può mai spostarlo indietro.
+setInterval(()=>{try{
+ if(platform!=="yt"||!vod||vod.past)return;
+ const el=ytElapsed();if(!(el>0))return;
+ const t0n=Date.now()-el*1000;if(t0n>vod.t0-30000)return;
+ const sh=t0n-vod.t0;vod.t0=t0n;if(markIn!=null&&markOut!=null&&Math.abs(markOut-markIn)>=2000){markIn+=sh;markOut+=sh;if(vZoom)vZoom=[vZoom[0]+sh,vZoom[1]+sh]}else{markIn=null;markOut=null;vZoom=null;try{$("zout").hidden=true}catch(e){}}
+ if(typeof seekTarget==="number"&&seekTarget)seekTarget+=sh;
+ hPaint();upd();
+}catch(e){}},3000);
+// quanto è lunga la diretta finora: il valore più grande tra i due lettori (la pubblicità all'inizio dà tempi troppo corti)
+function ytElapsed(){let m=0;[typeof player!=="undefined"?player:null,typeof rp!=="undefined"?rp:null].forEach(x=>{try{if(x&&x.ready&&x.p)m=Math.max(m,x.getCurrentTime()||0)}catch(e){}});return m} // il tempo di un lettore (anche fermo) è sempre <= alla durata vera: può solo allungare la barra, mai sbagliarla // punto reale della diretta = tempo del lettore grande (NON getDuration: su alcune dirette è avanti anche di un'ora); durante la pubblicità è piccolo e la regola sopra tiene il valore più vecchio
+function ytSetup(){
+ // dopo che il lettore grande è pronto: capisco se è una diretta o un video, e quanto è lungo
+ let n=0;const w=setInterval(()=>{if(!player||!player.ready){if(++n>80)clearInterval(w);return}
+  const d=player.getDuration(),live=player.isLive(),ct=player.getCurrentTime();
+  if(!(d>0)||(live&&(player.isPaused()||!(ct>0)))){if(++n>120)clearInterval(w);return}
+  clearInterval(w);
+  // diretta: il punto "adesso" è dove si trova il lettore grande appena parte; video: dura d secondi
+  let t0c=Date.now()-Math.max(ct,ytElapsed())*1000;if(live&&vod&&vod.yt&&!vod.past&&vod.id===ytId&&vod.t0<t0c)t0c=vod.t0;
+  vod=live?{id:ytId,yt:true,t0:t0c,past:false}:{id:ytId,yt:true,t0:Date.now()-d*1000,past:true,dur:d};
+  $("livebadge").textContent=live?"LIVE":"VIDEO";$("livebadge").style.background=live?"":"#555";
+  if(!live){$("msgs").innerHTML="";const p=document.createElement("p");p.style.color="var(--mut)";p.textContent=(window.RivediLang?RivediLang.t("Questo video non ha una chat in diretta."):"Questo video non ha una chat in diretta.");$("msgs").appendChild(p)}
+  upd();if(typeof hPaint==="function")hPaint();
+ },250);
+}
 function loadTwitch(cb){
+ if(platform==="yt"&&!(window.YT&&YT.Player))return loadYT(()=>loadTwitch(cb));
  if(window.Twitch&&Twitch.Player)return cb();
  $("st").textContent="Carico il lettore video di Twitch…";
  const sc=document.createElement("script");sc.src="https://player.twitch.tv/js/embed/v1.js?r="+Date.now();
- sc.onload=()=>{$("st").textContent="Collegato a "+ch+". Puoi già tornare indietro con ⏪ Rivedi.";cb()};
+ sc.onload=()=>{$("st").textContent="Collegato a "+ch+". Premi ⏪ Torna indietro per rivedere quello che ti sei perso.";cb()};
  sc.onerror=()=>{$("st").textContent="Il lettore video di Twitch non si carica: controlla la connessione e premi di nuovo Collegati."};
  document.head.appendChild(sc);
 }
-function playLive(){
- if(!(window.Twitch&&Twitch.Player))return loadTwitch(playLive);
- closeReplay();
- if(!player){player=new Twitch.Player("pl",{width:"100%",height:"100%",channel:ch,parent:[PARENT],muted:false,autoplay:true});
+function makeLive(){
+{player=newPlayer("pl",{width:"100%",height:"100%",channel:ch,parent:[PARENT],muted:platform==="yt",autoplay:true}); // YouTube parte muto: l'audio si accende quando è sicuro che è la diretta (semplice.js)
   ["PAUSE","PLAY","PLAYING"].forEach(k=>player.addEventListener(Twitch.Player[k],()=>{if(dWatch)dlog({ev:"live-"+k,live:pst(player)})}));
   player.addEventListener(Twitch.Player.PAUSE,()=>{if(mode!=="vod"||(rec&&rec.state==="recording"))return;const n=Date.now();resumes=resumes.filter(t=>n-t<15000);if(resumes.length>=4){$("rmsg").textContent="Twitch ferma la diretta mentre rivedi: premi play sulla diretta per farla ripartire.";return}resumes.push(n);setTimeout(()=>{try{player.play()}catch(e){}},400)});}
+}
+function playLive(){
+ if(platform==="yt"&&!(window.YT&&YT.Player))return loadYT(playLive);
+ if(!(window.Twitch&&Twitch.Player))return loadTwitch(playLive);
+ closeReplay();
+ if(!player)makeLive();
  else player.setChannel(ch);
+ if(platform==="yt")ytSetup();
  $("pl").hidden=false;$("ph").hidden=true;upd();
 }
+let liveOffForRec=false;
+function liveOff(){try{player&&player.pause()}catch(e){}$("pl").innerHTML="";player=null;liveOffForRec=true;$("ph").hidden=false;$("ph").firstElementChild&&($("ph").querySelector("div:nth-child(2)").textContent="Diretta spenta durante la registrazione: si riaccende da sola alla fine.")}
+function liveOn(){if(!liveOffForRec)return;liveOffForRec=false;$("ph").hidden=true;makeLive()}
 function closeReplay(){
  if(rp){try{rp.pause()}catch(e){}}
  $("rp").style.visibility="hidden";$("rph").hidden=false;
@@ -347,14 +536,15 @@ function nowAbs(){
  if(mode==="vod"&&rp&&vod&&vod.t0){const ct=rp.getCurrentTime();return ct>1?vod.t0+ct*1000:seekTarget}
  return Date.now();
 }
-function maxPos(){return (Date.now()-vod.t0)/1000-LAG}
+function maxPos(){return vod.past?vod.dur-1:(Date.now()-vod.t0)/1000-LAG}
 function seekAbs(abs){
+ if(platform==="yt"&&!(window.YT&&YT.Player))return loadYT(()=>seekAbs(abs));
  if(!(window.Twitch&&Twitch.Player))return loadTwitch(()=>seekAbs(abs));
  vodReady(()=>{
   let pos=(abs-vod.t0)/1000;
   if(pos>maxPos()){pos=maxPos();$("rmsg").textContent="Gli ultimi 90 secondi non sono ancora registrati: ti porto al punto più vicino."}else $("rmsg").textContent="";
   pos=Math.max(0,pos);seekTarget=vod.t0+pos*1000;
-  if(!rp){rp=new Twitch.Player("rp",{width:"100%",height:"100%",video:"v"+vod.id,time:Math.floor(pos/3600)+"h"+Math.floor(pos%3600/60)+"m"+Math.floor(pos%60)+"s",parent:[PARENT],autoplay:true,muted:true});["PAUSE","PLAY","PLAYING","ENDED","OFFLINE","ONLINE"].forEach(k=>{if(Twitch.Player[k])rp.addEventListener(Twitch.Player[k],()=>{if(rec&&rec.state==="recording"||dWatch)dlog({ev:"rp-"+k,rp:pst(rp)})})})}
+  if(!rp){rp=newPlayer("rp",{startSec:pos,width:"100%",height:"100%",video:"v"+vod.id,time:Math.floor(pos/3600)+"h"+Math.floor(pos%3600/60)+"m"+Math.floor(pos%60)+"s",parent:[PARENT],autoplay:true,muted:true});["PAUSE","PLAY","PLAYING","ENDED","OFFLINE","ONLINE"].forEach(k=>{if(Twitch.Player[k])rp.addEventListener(Twitch.Player[k],()=>{if(rec&&rec.state==="recording"||dWatch)dlog({ev:"rp-"+k,rp:pst(rp)})})})}
   else if(mode==="vod"&&rp.getVideo&&rp.getVideo()===vod.id){rp.seek(pos);rp.play()}
   else{rp.setVideo("v"+vod.id,pos);rp.play()}
   showBox(true);mode="vod";$("rp").style.visibility="visible";setTimeout(()=>{try{player&&player.play()}catch(e){}},1500);$("rph").hidden=true;$("pp").textContent="⏸ Pausa";
@@ -377,7 +567,7 @@ function upd(){
  const live=mode!=="vod";
  $("rstate").className="rs "+(live?"live":"vod");
  if(live){$("rstate").textContent=vod?"Pronto a riavvolgere":"";$("rinfo").textContent="";}
- else{const a=nowAbs(),diff=(Date.now()-a)/1000;$("rstate").textContent=$("pp").textContent.includes("Riprendi")?"⏸ IN PAUSA":"⏪ STAI RIVEDENDO";$("rinfo").textContent="ore "+clock(a)+" · "+fmt(diff)+" fa";}
+ else{const a=nowAbs(),diff=(Date.now()-a)/1000;$("rstate").textContent=$("pp").textContent.includes("Riprendi")?"⏸ IN PAUSA":"⏪ STAI RIVEDENDO";$("rinfo").textContent=vod&&vod.past?fmt((a-vod.t0)/1000)+" / "+fmt(vod.dur):"ore "+clock(a)+" · "+fmt(diff)+" fa";}
  const D=$("dots");D.innerHTML="";
  if(vod&&vod.t0){
   const [w0,w1]=vwin(),tot=w1-w0;
@@ -391,7 +581,7 @@ function rivedi(k){
 }
 document.addEventListener("click",e=>{const b=e.target.closest(".rv[data-abs]");if(b)seekAbs(+b.dataset.abs);const r=e.target.closest("[data-b]");if(r){if(!ch)return;const v=+r.dataset.b;if(v<0){if(mode==="vod")seekAbs(nowAbs()-v*1000)}else vodReady(()=>back(v))}});
 
-function showBox(v){$("rbox").hidden=!v;$("rtoggle").textContent=v?"⏪ Nascondi Rivedi":"⏪ Rivedi"}
+function showBox(v){$("rbox").hidden=!v;$("rtoggle").textContent=v?"⏪ Nascondi":"⏪ Torna indietro"}
 $("rtoggle").onclick=()=>{if($("rbox").hidden){showBox(true);if(mode!=="vod")vodReady(()=>back(300))}else showBox(false)};
 $("rclose").onclick=()=>{closeReplay();showBox(false)};
 (function(){const box=$("rbox"),h=$("rdrag");let dx,dy,drag=false;
@@ -403,6 +593,7 @@ function muteLabel(){if(!player)return;let m=true;try{m=player.getMuted()}catch(
 $("mute").onclick=()=>{if(!player)return;try{player.setMuted(!player.getMuted())}catch(e){}muteLabel()};
 function rmuteLabel(){if(!rp)return;let m=true;try{m=rp.getMuted()}catch(e){}$("rmute").textContent=m?"🔇 Audio rivedi: spento":"🔊 Audio rivedi: acceso"}
 $("rmute").onclick=()=>{if(!rp)return;try{rp.setMuted(!rp.getMuted())}catch(e){}rmuteLabel()};
+setInterval(()=>{try{muteLabel();rmuteLabel()}catch(e){}},1000);
 setInterval(rmuteLabel,1000);
 setInterval(muteLabel,1000);
 
@@ -428,23 +619,25 @@ function setQ(p,h){
 let rec=null,recChunks=[],recStream=null,recStart=0,recBlob=null,recMime="";
 function recMsg(t){$("rectime").textContent=t}
 async function startRec(){
+ if(!isPro()&&daysLeft()<=0){applyPlan();return}
+ if(!isPro()&&+$("rq").value>720)$("rq").value="720";
  const q=+$("rq").value,which=$("rsrc").value,el=which==="rp"?$("rp").parentElement:$("pl").parentElement;
  if(which==="rp"&&mode!=="vod"){recMsg("Prima apri un momento da rivedere.");return}
  const main=which==="rp"?rp:player,other=which==="rp"?player:rp;
- try{other&&other.pause()}catch(e){}
+ if(which==="rp"){liveOff()}else{try{other&&other.pause()}catch(e){}}
  try{recMainMuted=main.getMuted();recMain=main;main.setMuted(false);main.setVolume&&main.setVolume(Math.max(0.5,main.getVolume?main.getVolume():1));main.play()}catch(e){}
  if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){recMsg("Questo browser non può registrare: usa Chrome.");return}
  dstart("click-registra q="+q+" src="+which);
  let st;
- try{st=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:Math.round(q*16/9)},height:{ideal:q},frameRate:{ideal:30,max:30}},audio:true,preferCurrentTab:true,selfBrowserSurface:"include",surfaceSwitching:"exclude",systemAudio:"include"})}
+ try{const vw=recFmt==="916"?q:recFmt==="11"?q:Math.round(q*16/9),vh=recFmt==="916"?Math.round(q*16/9):q;st=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:vw},height:{ideal:vh},frameRate:{ideal:30,max:30}},audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},preferCurrentTab:true,selfBrowserSurface:"include",surfaceSwitching:"exclude",systemAudio:"include"})}
  catch(e){recMsg("Registrazione annullata.");return}
  const tr=st.getVideoTracks()[0];
  dlog({ev:"capture-ok",set:tr.getSettings(),rp:pst(rp)});
- el.style.setProperty("--rech",q+"px");el.classList.add("stage");document.body.classList.add("recording");recEl=el;setQ(main,q);recOther=other;
+ el.style.setProperty("--rech",(recFmt==="169"?q:4000)+"px");el.classList.add("stage");if(recFmt!=="169"){el.classList.add("fmtcrop");fmtPaint()}document.body.classList.add("recording");recEl=el;setQ(main,q);recOther=other;
  await new Promise(r=>setTimeout(r,700));
  let ok=false;
- if(window.CropTarget&&tr.cropTo){try{await tr.cropTo(await CropTarget.fromElement(el));ok=true}catch(e){}}
- if(!ok){try{other&&other.play()}catch(e){}el.classList.remove("stage");document.body.classList.remove("recording");setQ(main,-1);setQ(other,-1);st.getTracks().forEach(t=>t.stop());recMsg("Non riesco a ritagliare solo la finestrella: nella finestra di Chrome scegli «Questa scheda» e riprova.");return}
+ if(window.CropTarget&&tr.cropTo){try{fmtPaint();await tr.cropTo(await CropTarget.fromElement(recFmt!=="169"&&fbox.parentElement===el?fbox:el));ok=true}catch(e){}}
+ if(!ok){if(liveOffForRec)liveOn();else try{other&&other.play()}catch(e){}el.classList.remove("stage","fmtcrop");document.body.classList.remove("recording");setQ(main,-1);setQ(other,-1);st.getTracks().forEach(t=>t.stop());recMsg("Non riesco a ritagliare solo la finestrella: nella finestra di Chrome scegli «Questa scheda» e riprova.");return}
  recMsg("Preparo la registrazione in "+q+"p…");
  const useMarks=which==="rp"&&markIn!=null&&markOut!=null&&vod&&vod.t0&&$("usecut").checked;
  if(useMarks){
@@ -453,13 +646,18 @@ async function startRec(){
   recMsg("Mi porto all'inizio del pezzo…");clearTimeout(pvQ);
   await new Promise(r=>setTimeout(r,600));
   try{main.seek(pre);seekTarget=vod.t0+pre*1000;main.play()}catch(e){}
-  let ok2=false,lastSeek=Date.now(),tries=0,back2=0,prev=0;for(let i=0;i<300;i++){await new Promise(r=>setTimeout(r,50));const ct=main.getCurrentTime();if(ct>=posIn-0.08&&ct<posIn+0.35&&ct>=prev){ok2=true;break}
-   if(ct>=posIn+0.35&&Date.now()-lastSeek>2500&&tries<3){tries++;lastSeek=Date.now();back2+=4;try{main.seek(Math.max(0,posIn-3-back2));main.play()}catch(e){}dlog({ev:"reseek",ct,back2})}
-   else if(ct>=posIn+0.35&&tries>=3&&ct<posIn+2){ok2=true;break}
-   else if(i%20==19){try{if(main.isPaused())main.play()}catch(e){}}
-   prev=ct;}
+  $("recbar").hidden=false;$("recbart").textContent="Mi porto all'inizio del pezzo…";prerollCancel=false;
+  let ok2=false,lastSeek=Date.now(),lastCt=-1,still=0;
+  for(let i=0;i<1200&&!prerollCancel;i++){await new Promise(r=>setTimeout(r,50));const ct=main.getCurrentTime();
+   if(ct>=posIn-0.08&&ct<posIn+2){ok2=true;break}
+   if((ct>=posIn+2||ct<pre-5)&&Date.now()-lastSeek>3000){lastSeek=Date.now();try{main.seek(pre);main.play()}catch(e){}dlog({ev:"reseek",ct})}
+   if(Math.abs(ct-lastCt)<0.01){still++}else{still=0}lastCt=ct;
+   if(still===40){try{main.play()}catch(e){}}
+   if(still>=60){$("recbart").textContent="Se il video è fermo, premi ▶ sul video";}
+   else if(still===0){$("recbart").textContent="Mi porto all'inizio del pezzo…"}
+  }
   dlog({ev:"preroll",ok:ok2,ct:main.getCurrentTime(),posIn});
-  if(!ok2){try{main.pause()}catch(e){}el.classList.remove("stage");document.body.classList.remove("recording");try{other&&other.play()}catch(e){}try{main.setMuted(recMainMuted)}catch(e){}st.getTracks().forEach(t=>t.stop());recMsg("Il video non è arrivato all'inizio del pezzo in tempo (Twitch lento). Premi di nuovo ⏺ Registra.");return}
+  if(!ok2){$("recbar").hidden=true;try{main.pause()}catch(e){}el.classList.remove("stage","fmtcrop");document.body.classList.remove("recording");if(liveOffForRec)liveOn();else try{other&&other.play()}catch(e){}try{main.setMuted(recMainMuted)}catch(e){}st.getTracks().forEach(t=>t.stop());recMsg(prerollCancel?"Registrazione annullata.":"Il video non è partito. Premi di nuovo ⏺ Registra.");return}
  }else{
   try{main.play()}catch(e){}
   for(let i=0,t0=main.getCurrentTime();i<25;i++){await new Promise(r=>setTimeout(r,200));if(main.getCurrentTime()-t0>0.5)break;if(i%5==4){try{main.play()}catch(e){}}}
@@ -468,13 +666,14 @@ async function startRec(){
  rec=new MediaRecorder(st,{mimeType:recMime,videoBitsPerSecond:{480:2500000,720:5000000,1080:10000000}[q]||10000000});
  recChunks=[];recStream=st;recBlob=null;$("savebtn").hidden=true;$("sharebtn").hidden=true;$("trim").hidden=true;$("pcshare").hidden=true;
  rec.ondataavailable=e=>{if(e.data&&e.data.size)recChunks.push(e.data)};
- rec.onstop=()=>{recDur=(Date.now()-recStart)/1000;recOrig=null;$("tundo").hidden=true;dlog({ev:"rec-stop",rp:pst(rp),chunks:recChunks.length,size:recChunks.reduce((a,b)=>a+b.size,0)});$("rbox").style.outline="";$("recbar").hidden=true;if(recEl)recEl.classList.remove("stage");try{recOther&&recOther.play()}catch(e){}recOther=null;try{if(recMain){recMain.pause();recMain.setMuted(recMainMuted)}}catch(e){}if(recMain===rp)$("pp").textContent="▶ Riprendi";recMain=null;document.body.classList.remove("recording");setQ(rp,-1);setQ(player,-1);recBlob=new Blob(recChunks,{type:recMime||"video/webm"});recStream.getTracks().forEach(t=>t.stop());$("recbtn").textContent="⏺ Registra";$("savebtn").hidden=false;$("sharebtn").hidden=false;$("pcshare").hidden=!!navigator.userAgentData?.mobile||/Android|iPhone|iPad/i.test(navigator.userAgent);$("sharebtn").textContent="📤 Salva e condividi";shareReady=false;const pv=$("recprev");pv.src=URL.createObjectURL(recBlob);pv.hidden=false;trimReset();recMsg("Ecco cosa hai registrato, qui sotto ("+fmt((Date.now()-recStart)/1000)+", "+(recBlob.size/1048576).toFixed(1).replace(".",",")+" MB). Se va bene premi 💾 Salva e scegli dove.")};
+ rec.onstop=()=>{recDur=(Date.now()-recStart)/1000;recOrig=null;$("tundo").hidden=true;dlog({ev:"rec-stop",rp:pst(rp),chunks:recChunks.length,size:recChunks.reduce((a,b)=>a+b.size,0)});$("rbox").style.outline="";$("recbar").hidden=true;if(recEl)recEl.classList.remove("stage","fmtcrop");if(liveOffForRec)liveOn();else try{recOther&&recOther.play()}catch(e){}recOther=null;try{if(recMain){if(recMain===rp)recMain.pause();recMain.setMuted(recMainMuted)}}catch(e){}if(recMain===rp)$("pp").textContent="▶ Riprendi";recMain=null;document.body.classList.remove("recording");setQ(rp,-1);setQ(player,-1);recBlob=new Blob(recChunks,{type:recMime||"video/webm"});recStream.getTracks().forEach(t=>t.stop());$("recbtn").textContent="⏺ Registra";$("savebtn").hidden=false;$("sharebtn").hidden=false;$("pcshare").hidden=!!navigator.userAgentData?.mobile||/Android|iPhone|iPad/i.test(navigator.userAgent);$("sharebtn").textContent="📤 Salva e condividi";shareReady=false;const pv=$("recprev");pv.src=URL.createObjectURL(recBlob);pv.hidden=false;trimReset();recMsg("Ecco cosa hai registrato, qui sotto ("+fmt((Date.now()-recStart)/1000)+", "+(recBlob.size/1048576).toFixed(1).replace(".",",")+" MB). Se va bene premi 💾 Salva e scegli dove.")};
  tr.onended=()=>{if(rec&&rec.state==="recording")rec.stop()};
  rec.start(1000);recStart=Date.now();dlog({ev:"rec-start",set:tr.getSettings(),mime:recMime,rp:pst(rp)});$("recprev").hidden=true;
- let stuck=0;const kick=()=>{try{if(main&&main.isPaused()){stuck++;if(stuck%3===0){main.seek(main.getCurrentTime()+0.1)}main.play();dlog({ev:"kick",n:stuck,rp:pst(main)})}else stuck=0}catch(e){}};kick();recWatch=setInterval(()=>{if(rec&&rec.state==="recording"){if(useMarks&&main.getCurrentTime()>=(markOut-vod.t0)/1000-0.05){stopRec();recMsg("Pezzo registrato fino alla fine scelta.");return}kick()}else clearInterval(recWatch)},100);$("recbtn").textContent="⏹ Ferma";$("recbar").hidden=false;
+ let stuck=0;const kick=()=>{try{if(main&&main.isPaused()){stuck++;if(stuck%3===0){main.seek(main.getCurrentTime()+0.1)}main.play();dlog({ev:"kick",n:stuck,rp:pst(main)})}else stuck=0}catch(e){}};kick();recWatch=setInterval(()=>{if(rec&&rec.state==="recording"){if(useMarks&&main.getCurrentTime()>=(markOut-vod.t0)/1000-0.05){stopRec();recMsg("Pezzo registrato fino alla fine scelta.");return}if(useMarks&&Date.now()-recStart>(markOut-markIn)+2000){stopRec();recMsg("Pezzo registrato (tempo scelto finito).");return}kick()}else clearInterval(recWatch)},100);$("recbtn").textContent="⏹ Ferma";$("recbar").hidden=false;
 }
-function stopRec(){clearInterval(recWatch);if(rec&&rec.state==="recording")rec.stop()}
-function recName(){const ext=recMime.includes("mp4")?"mp4":"webm",d=new Date();return "twitch-"+ch+"-"+d.toISOString().slice(0,16).replace(/[-:T]/g,"")+"-"+$("rq").value+"p."+ext}
+let prerollCancel=false;
+function stopRec(){prerollCancel=true;clearInterval(recWatch);if(rec&&rec.state==="recording")rec.stop()}
+function recName(){const ext=recMime.includes("mp4")?"mp4":"webm",d=new Date();const fl=recFmt==="916"?"9x16":recFmt==="11"?"1x1":"16x9";return "savethatsecond-"+String(ch||"clip").replace(/[^\w-]+/g,"").toLowerCase()+"-"+d.toISOString().slice(0,16).replace(/[-:T]/g,"")+"-"+fl+"."+ext}
 async function saveRec(){
  if(!recBlob)return false;
  const name=recName(),ext=name.split(".").pop();
@@ -487,7 +686,7 @@ async function saveRec(){
 let shareReady=false;
 async function shareRec(){
  const name=recName(),file=new File([recBlob],name,{type:name.endsWith(".mp4")?"video/mp4":"video/webm"});
- const data={files:[file],title:"Clip da "+ch,text:"Clip dalla diretta di "+ch+" su Twitch"};
+ const TT=x=>window.RivediLang?RivediLang.t(x):x;const data={files:[file],title:TT("Clip da "+ch),text:TT("Clip dalla diretta di "+ch+" su Twitch")};
  dlog({ev:"share-try",canShare:!!(navigator.canShare&&navigator.canShare({files:[file]})),type:file.type,size:file.size,focus:document.hasFocus(),act:navigator.userActivation&&navigator.userActivation.isActive});
  if(!navigator.canShare||!navigator.canShare({files:[file]})){recMsg("Questo dispositivo non permette di condividere video da qui: il file è salvato, condividilo dalla cartella.");return}
  try{await navigator.share(data);recMsg("Condiviso.");$("sharebtn").textContent="📤 Salva e condividi";shareReady=false}
@@ -499,6 +698,28 @@ async function shareRec(){
  }
 }
 $("recbtn").onclick=()=>{if(rec&&rec.state==="recording")stopRec();else startRec()};
+// formato della clip: 16:9, 9:16, 1:1 — riquadro da spostare e ridimensionare sulla zona da registrare
+let recFmt="169",fb={x:.34,y:0,h:1};
+const fbox=document.createElement("div");fbox.className="fmtbox";fbox.hidden=true;
+fbox.innerHTML='<span class="fmtlab">trascina · ridimensiona dall&rsquo;angolo</span><div class="wm" translate="no">⏱️ Made with Save That Second</div><div class="fmtrs" title="Ridimensiona"></div>';
+function fmtAR(){return recFmt==="916"?9/16:recFmt==="11"?1:16/9}
+function fmtHost(){return $("rsrc").value==="rp"?$("rp").parentElement:$("pl").parentElement}
+function fmtPaint(){
+ if(recFmt==="169"){fbox.hidden=true;return}
+ const host=fmtHost();if(fbox.parentElement!==host)host.appendChild(fbox);fbox.hidden=false;
+ const w0=fbox.querySelector(".wm");w0.dataset.on=isPro()?"0":"1";
+ const r=host.getBoundingClientRect();if(!r.width||!r.height)return;
+ const W=r.width,H=r.height;let h=Math.max(0.25,Math.min(1,fb.h))*H,w=h*fmtAR();if(w>W){w=W;h=w/fmtAR()}fb.h=h/H;
+ fb.x=Math.min(Math.max(0,fb.x),1-w/W);fb.y=Math.min(Math.max(0,fb.y),1-h/H);
+ fbox.style.left=(fb.x*100)+"%";fbox.style.top=(fb.y*100)+"%";fbox.style.width=(w/W*100)+"%";fbox.style.height=(h/H*100)+"%"}
+$("rfmt").onchange=()=>{recFmt=$("rfmt").value;fb={x:recFmt==="916"?0.34:0.22,y:0,h:1};fmtPaint()};
+$("rsrc").addEventListener("change",fmtPaint);
+let fdrag=null;
+fbox.addEventListener("pointerdown",e=>{if(document.body.classList.contains("recording"))return;const r=fmtHost().getBoundingClientRect();fdrag={rs:e.target.classList.contains("fmtrs"),x:e.clientX,y:e.clientY,fx:fb.x,fy:fb.y,fh:fb.h,W:r.width,H:r.height};try{fbox.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault();e.stopPropagation()});
+fbox.addEventListener("pointermove",e=>{if(!fdrag)return;const dx=(e.clientX-fdrag.x),dy=(e.clientY-fdrag.y);
+ if(fdrag.rs){const d=Math.abs(dy)>=Math.abs(dx/fmtAR())?dy:dx/fmtAR();fb.h=fdrag.fh+d/fdrag.H}else{fb.x=fdrag.fx+dx/fdrag.W;fb.y=fdrag.fy+dy/fdrag.H}fmtPaint()});
+fbox.addEventListener("pointerup",()=>{fdrag=null});
+setInterval(()=>{if(!fdrag)fmtPaint()},500);
 
 function tdur(){const v=$("recprev");return isFinite(v.duration)&&v.duration>0?v.duration:recDur}
 function tvals(){const d=tdur();let a=+$("tin").value/1000*d,b=+$("tout").value/1000*d;return[a,b]}
@@ -528,19 +749,29 @@ $("tcut").onclick=async()=>{
 $("recprev").addEventListener("loadedmetadata",tpaint);
 
 let markIn=null,markOut=null,hdrag=null,vZoom=null;
-function vwin(){if(!vod||!vod.t0)return[0,1];const mx=Date.now();if(vZoom){return[Math.max(vod.t0,vZoom[0]),Math.min(mx,vZoom[1])]}return[vod.t0,mx]}
-function zoomAround(a,b){const pad=Math.max(120000,(b-a)*0.6);vZoom=[a-pad,b+pad];$("zout").hidden=false;hPaint();upd()}
+function vwin(){if(!vod||!vod.t0)return[0,1];const mx=vod.past?vod.t0+vod.dur*1000:Date.now();if(vZoom){return[Math.max(vod.t0,vZoom[0]),Math.min(mx,vZoom[1])]}return[vod.t0,mx]}
+function zoomAround(a,b){const pad=Math.max(120000,(b-a)*0.6);vZoom=[a-pad,b+pad];const mxz=cmax();if(vZoom[1]>mxz){const sh=vZoom[1]-mxz;vZoom=[vZoom[0]-sh,mxz]}$("zout").hidden=false;hPaint();upd()}
 function zoomAll(){vZoom=null;$("zout").hidden=true;hPaint();upd()}
-function cmax(){return vod&&vod.t0?Date.now()-LAG*1000:Date.now()}
+function cmax(){return vod&&vod.t0?(vod.past?vod.t0+vod.dur*1000:Date.now()-LAG*1000):Date.now()}
 let pvLast=0,pvTimer=null;
 function previewAt(t){
  if(!vod||!vod.t0)return;
  if(!rp||mode!=="vod"){seekAbs(t);return}
  try{const pos=Math.max(0,(t-vod.t0)/1000);seekTarget=vod.t0+pos*1000;rp.seek(pos);rp.play();$("pp").textContent="⏸ Pausa";upd()}catch(e){}
 }
-function previewThrottled(t){const n=Date.now();clearTimeout(pvTimer);if(n-pvLast>350){pvLast=n;previewAt(t)}else pvTimer=setTimeout(()=>{pvLast=Date.now();previewAt(t)},350)}
+let pvLow=false;
+function previewThrottled(t){
+ if(!pvLow&&rp&&mode==="vod"){pvLow=true;try{setQ(rp,160)}catch(e){}} // qualità minima mentre trascini: carica più in fretta
+ pvWant=t;if(!pvBusy)pvNext()}
+// va al punto nuovo solo quando il video ha finito di caricare il precedente (Twitch ricomincia da zero a ogni salto)
+let pvWant=null,pvBusy=false;
+function pvNext(){
+ if(pvWant==null){pvBusy=false;return}
+ const t=pvWant;pvWant=null;pvBusy=true;previewAt(t);const t0=Date.now();
+ const chk=setInterval(()=>{let ok=false;try{ok=Math.abs(vod.t0+rp.getCurrentTime()*1000-t)<2500&&!rp.isPaused()}catch(e){ok=true}
+  if(ok||Date.now()-t0>1500){clearInterval(chk);pvNext()}},100)}
 let pvQ=null;
-function showAt(t){clearTimeout(pvTimer);clearTimeout(pvQ);
+function showAt(t){clearTimeout(pvTimer);clearTimeout(pvQ);pvLow=false;pvWant=null;
  if(rp&&mode==="vod"){try{setQ(rp,360)}catch(e){}pvQ=setTimeout(()=>{try{setQ(rp,-1)}catch(e){}},2500)}
  previewAt(t)}
 function mkDefaults(){if(!vod||!vod.t0)return false;if(markIn==null||markOut==null){const mx=cmax(),c=Math.min(mx,mode==="vod"?nowAbs():mx);markOut=Math.min(mx,c+15000);markIn=markOut-30000}return true}
@@ -549,7 +780,7 @@ function hPaint(){
  if(!ok){$("mlab").textContent="";$("cutind").hidden=true;return}
  const mx=cmax();markIn=Math.max(vod.t0,Math.min(markIn,mx));markOut=Math.max(vod.t0,Math.min(markOut,mx));
  const [w0,w1]=vwin(),tot=w1-w0,c=x=>Math.max(0,Math.min(1,x)),gi=c((markIn-w0)/tot),go=c((markOut-w0)/tot),fi=Math.min(gi,go),fo=Math.max(gi,go);
- $("zl").textContent=fmt((w0-vod.t0)/1000);$("zr").textContent=vZoom?fmt((w1-vod.t0)/1000):"adesso";
+ $("zl").textContent=fmt((w0-vod.t0)/1000);$("zr").textContent=vZoom?fmt((w1-vod.t0)/1000):(vod.past?fmt(vod.dur):"adesso");
  $("hin").style.left=(gi*100)+"%";$("hout").style.left=(go*100)+"%";
  $("mseg").style.left=(fi*100)+"%";$("mseg").style.width=Math.max(0,(fo-fi)*100)+"%";$("mgrip").style.left=((fi+fo)/2*100)+"%";
   const vp=t=>fmt((t-vod.t0)/1000),lo=Math.min(markIn,markOut),hi=Math.max(markIn,markOut);
@@ -566,17 +797,26 @@ window.addEventListener("pointermove",e=>{
  if(!hdrag)return;
  if(hdrag.id==="seg"){const dx=e.clientX-hdrag.x;if(!dx)return;const w=$("mtr").getBoundingClientRect().width,mx=cmax(),lo=Math.min(markIn,markOut),hi=Math.max(markIn,markOut),[w0,w1]=vwin();let d=dx*(w1-w0)/w;
   if(lo+d<vod.t0)d=vod.t0-lo;if(hi+d>mx)d=mx-hi;markIn+=d;markOut+=d;
-  if(vZoom){const nlo=lo+d,nhi=hi+d;if(nlo<vZoom[0]){const sh=vZoom[0]-nlo;vZoom=[vZoom[0]-sh,vZoom[1]-sh]}else if(nhi>vZoom[1]){const sh=nhi-vZoom[1];vZoom=[vZoom[0]+sh,vZoom[1]+sh]}upd()}hdrag.x=e.clientX;hPaint();return}
+  if(vZoom){const nlo=lo+d,nhi=hi+d;if(nlo<vZoom[0]){const sh=vZoom[0]-nlo;vZoom=[vZoom[0]-sh,vZoom[1]-sh]}else if(nhi>vZoom[1]){const sh=nhi-vZoom[1];vZoom=[vZoom[0]+sh,vZoom[1]+sh]}upd()}hdrag.x=e.clientX;hPaint();if(!(rec&&rec.state==="recording"))previewThrottled(Math.min(markIn,markOut));return}
  const dx=e.clientX-hdrag.x,dt=Math.max(1,e.timeStamp-hdrag.t);if(!dx)return;
  if(hdrag.auto){hdrag.id=dx<0?"hin":"hout";hdrag.auto=false}
  const v=Math.abs(dx)/dt,w=$("mtr").getBoundingClientRect().width,[w0,w1]=vwin(),tot=w1-w0;
- const d=dx*(vZoom?tot/w:(v>1.2?tot/w:v>0.5?5000:500));
- if(hdrag.id==="hin")markIn+=d;else markOut+=d;
+ const rr=$("mtr").getBoundingClientRect(),tt=w0+Math.max(0,Math.min(1,(e.clientX-rr.left)/rr.width))*tot;
+ if(hdrag.id==="hin")markIn=tt;else markOut=tt;
  hdrag.x=e.clientX;hdrag.t=e.timeStamp;hPaint();
+ // il video segue la maniglia mentre la trascini (non durante una registrazione)
+ if(!(rec&&rec.state==="recording"))previewThrottled(hdrag.id==="hin"?markIn:markOut);
 });
-const hend=()=>{if(!hdrag)return;const id=hdrag.id;hdrag=null;if(id==="seg"&&!vZoom)zoomAround(Math.min(markIn,markOut),Math.max(markIn,markOut));hPaint();showAt(id==="hout"?markOut:markIn)};
+const hend=()=>{if(!hdrag)return;const id=hdrag.id;hdrag=null;if(id==="seg"&&!vZoom)zoomAround(Math.min(markIn,markOut),Math.max(markIn,markOut));hPaint();const t=id==="hout"?markOut:markIn;showAt(t);if(!(rec&&rec.state==="recording")){pinAt=t;pinT0=Date.now()}};
 window.addEventListener("pointerup",hend);window.addEventListener("pointercancel",hend);
 setInterval(()=>{if(!hdrag)hPaint()},1000);
+// linea bianca: mostra dove si trova il video sulla barra delle maniglie
+function phPaint(){const ph=$("phead");if(!vod||!vod.t0||mode!=="vod"){ph.style.display="none";return}const [w0,w1]=vwin(),f=(nowAbs()-w0)/(w1-w0);if(f<0||f>1){ph.style.display="none";return}ph.style.display="block";ph.style.left=(f*100)+"%"}
+setInterval(phPaint,250);
+// quando lasci una maniglia il video va su quel punto e si FERMA lì (così la barra del video coincide con la maniglia)
+let pinAt=null,pinT0=0;
+setInterval(()=>{if(pinAt==null||!rp||mode!=="vod")return;let ct=0;try{ct=vod.t0+rp.getCurrentTime()*1000}catch(e){return}
+ if(Math.abs(ct-pinAt)<1500){try{rp.pause();$("pp").textContent="▶ Riprendi"}catch(e){}pinAt=null}else if(Date.now()-pinT0>6000)pinAt=null},150);
 $("savebtn").onclick=saveRec;
 $("dragclip").addEventListener("dragstart",e=>{
  if(!recBlob){e.preventDefault();return}
@@ -608,6 +848,71 @@ $("mshare").onclick=async()=>{
  try{if(navigator.share){await navigator.share({title:"Momento da "+ch,text,url});return}}catch(e){if(e.name==="AbortError")return}
  try{await navigator.clipboard.writeText(text+" "+url);$("rmsg").textContent="Link copiato: incollalo dove vuoi."}catch(e){$("rmsg").textContent=url}
 };
+
+
+const TRIAL_DAYS=15,DAY=86400000;
+function ls2(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
+if(qp.has("resetprova")){ls2("rivedi_trial",null);ls2("rivedi_pro",null)}
+if(!ls2("rivedi_trial"))ls2("rivedi_trial",String(Date.now()));
+if(qp.get("giorni"))ls2("rivedi_trial",String(Date.now()-(+qp.get("giorni"))*DAY));
+// controllo del codice con le licenze Gumroad
+const GUMROAD_PRODUCT_ID="6CMv3M1izkIql60WzOhcRw==";  // Gumroad: Contenuto > blocco License key
+const GUMROAD_PERMALINK="savethatsecond";        // usato solo se il product_id è vuoto
+const GUMROAD_URL="https://savethatsecond.gumroad.com/l/savethatsecond";
+// aggiunta "Sottotitoli" (1,50 €) per chi ha già Pro: prodotto Gumroad separato — riempire quando è creato
+const GUMROAD_UPGRADE_ID="";
+const GUMROAD_UPGRADE_URL="https://savethatsecond.gumroad.com/l/sottotitoli";
+// la versione da 5 € si riconosce dal nome della versione Gumroad che contiene "Subtitles" o "Sottotitoli"
+const SUBS_VARIANT=/subtit|sottotit/i;
+const LOCALE=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+function testCode(c){return LOCALE&&/^RIVEDI-PROVA-(PRO|SUB)$/i.test((c||"").trim())}
+let lastSubs=false; // dopo gumroadCheck: true se il codice comprende i sottotitoli
+async function gumroadCheck(key,upgrade){ // "ok" | "no" | "rete"
+ lastSubs=false;
+ if(testCode(key)){lastSubs=/SUB$/i.test(key.trim());if(upgrade)return /SUB$/i.test(key.trim())?"ok":"no";return "ok"}
+ if(upgrade&&!GUMROAD_UPGRADE_ID)return "no";
+ const body=new URLSearchParams({license_key:key.trim(),increment_uses_count:"false"});
+ if(upgrade)body.set("product_id",GUMROAD_UPGRADE_ID);else if(GUMROAD_PRODUCT_ID)body.set("product_id",GUMROAD_PRODUCT_ID);else body.set("product_permalink",GUMROAD_PERMALINK);
+ try{const r=await fetch("https://api.gumroad.com/v2/licenses/verify",{method:"POST",body});const j=await r.json();
+  if(j&&j.success){const p=j.purchase||{};lastSubs=!!upgrade||SUBS_VARIANT.test(String(p.variants||""));return (p.refunded||p.chargebacked||p.disputed)?"no":"ok"}
+  return (r.status===404||(j&&j.success===false))?"no":"rete"}catch(e){return "rete"}}
+function isPro(){const k=ls2("rivedi_pro");return !!k&&(!/^RIVEDI-PROVA-(PRO|SUB)$/i.test(k)||LOCALE)}
+// sottotitoli: solo versione Pro + Sottotitoli (5 €) oppure Pro + aggiunta (1,50 €)
+function hasSubs(){return isPro()&&ls2("rivedi_subs")==="1"}
+window.hasSubs=hasSubs;
+// ricontrollo ogni 7 giorni (rimborsi); senza internet il Pro resta attivo
+(async()=>{const k=ls2("rivedi_pro");if(!k)return;if(Date.now()-(+ls2("rivedi_pro_t")||0)<7*DAY)return;
+ const r=await gumroadCheck(k);if(r==="ok"){ls2("rivedi_pro_t",String(Date.now()));if(lastSubs)ls2("rivedi_subs","1");}else if(r==="no"){ls2("rivedi_pro",null);ls2("rivedi_pro_t",null);ls2("rivedi_subs",null);applyPlan()}
+ const u=ls2("rivedi_subs_key");if(u){const r2=await gumroadCheck(u,true);if(r2==="no"){ls2("rivedi_subs_key",null);ls2("rivedi_subs",null)}}})();
+function daysLeft(){const st=+ls2("rivedi_trial")||Date.now();return Math.max(0,TRIAL_DAYS-Math.floor((Date.now()-st)/DAY))}
+function applyPlan(){
+ const pro=isPro(),left=daysLeft(),b=$("trialbadge");b.hidden=false;
+ if(pro){b.textContent=hasSubs()?"⭐ Pro + Sottotitoli attivo":"⭐ Pro attivo";b.classList.add("pro");$("probtn").hidden=true}
+ else{b.classList.remove("pro");b.textContent=left>1?"Prova gratuita: mancano "+left+" giorni":left===1?"Prova gratuita: ultimo giorno":"Prova finita";$("probtn").hidden=false}
+ $("proupg").hidden=!(pro&&!hasSubs());
+ const o=$("rq").querySelector('option[value="1080"]');o.disabled=!pro;if(!pro&&$("rq").value==="1080")$("rq").value="720";
+ document.querySelectorAll(".wm").forEach(w=>w.dataset.on=pro?"0":"1");
+ const locked=!pro&&left<=0;document.body.classList.toggle("locked",locked);
+ if(locked){try{if(ws){ws.close();ws=null}}catch(e){}try{player&&player.pause()}catch(e){}try{rp&&rp.pause()}catch(e){}$("pl").innerHTML="";$("rp").innerHTML="";player=null;rp=null}
+ if(locked){$("protitle").textContent="⏰ La prova gratuita è finita";$("prosub").textContent="Per continuare a usare Save That Second passa a Pro: un pagamento solo, per sempre.";$("promodal").hidden=false}
+ else{$("protitle").textContent="⭐ Save That Second Pro";$("prosub").textContent="Le tue clip migliori, pronte per i social."}
+}
+$("probtn").onclick=()=>{$("promodal").hidden=false};
+$("proclose").onclick=()=>{$("promodal").hidden=true};
+$("promodal").addEventListener("click",e=>{if(e.target.id==="promodal")$("promodal").hidden=true});
+$("probuy").onclick=()=>{window.open(GUMROAD_URL,"_blank","noopener")};
+$("proupg").onclick=()=>{window.open(GUMROAD_UPGRADE_URL,"_blank","noopener")};
+$("procheck").onclick=async()=>{const c=$("procode").value.trim();if(!c){$("promsg").textContent="Incolla prima il codice.";return}
+ $("procheck").disabled=true;$("promsg").textContent="Controllo il codice…";let r=await gumroadCheck(c);
+ // non è un codice Pro? forse è il codice dell'aggiunta Sottotitoli
+ if(r==="no"&&!/^RIVEDI-PROVA-PRO$/i.test(c)){const r2=await gumroadCheck(c,true);if(r2==="ok"){$("procheck").disabled=false;if(!isPro()){$("promsg").textContent="Questo è il codice dei Sottotitoli: attiva prima il tuo codice Pro, poi questo.";return}ls2("rivedi_subs_key",c);ls2("rivedi_subs","1");$("promsg").textContent="✅ Sottotitoli attivati. Grazie!";applyPlan();setTimeout(()=>{$("promodal").hidden=true},1200);return}}
+ $("procheck").disabled=false;
+ if(r==="ok"){ls2("rivedi_pro",c);ls2("rivedi_pro_t",String(Date.now()));ls2("rivedi_subs",lastSubs?"1":null);$("promsg").textContent=lastSubs?"✅ Save That Second Pro + Sottotitoli attivato. Grazie!":"✅ Save That Second Pro attivato. Grazie!";applyPlan();setTimeout(()=>{$("promodal").hidden=true},1200)}
+ else if(r==="rete")$("promsg").textContent="Non riesco a controllare il codice: verifica la connessione a internet e riprova.";
+ else $("promsg").textContent="Codice non valido. Controlla di averlo copiato tutto."};
+applyPlan();setInterval(applyPlan,60000);
+// il marchio della prova cambia posto ogni 5 secondi (basso al centro, alto a sinistra, alto a destra)
+let wmPos=0;setInterval(()=>{wmPos=(wmPos+1)%3;document.querySelectorAll(".wm").forEach(w=>{w.classList.remove("p1","p2");if(wmPos)w.classList.add("p"+wmPos)})},5000);
 $("pp").onclick=togglePause;
 $("fromstart").onclick=()=>{if(ch)vodReady(()=>seekAbs(vod.t0))};
 $("golive").onclick=()=>{if(ch)closeReplay()};
@@ -615,7 +920,7 @@ $("seek").onchange=()=>vodReady(()=>{const [w0,w1]=vwin();seekAbs(w0+(w1-w0)*$("
 setInterval(upd,1000);
 
 
-{const saved=(()=>{try{return localStorage.getItem("rivedi_ch")}catch(e){return null}})();if(!qp.get("ch")&&saved){$("ch").value=saved;setTimeout(connect,300)}}
+{const saved=(()=>{try{return localStorage.getItem("rivedi_ch")}catch(e){return null}})();if(!qp.get("ch")&&saved&&!/youtu/i.test(saved)){$("ch").value=saved;setTimeout(connect,300)}else if(saved&&/youtu/i.test(saved)){try{localStorage.removeItem("rivedi_ch")}catch(e){}}}
 if(qp.get("ch")){$("ch").value=qp.get("ch");setTimeout(()=>{connect();if(qp.get("rivedi"))setTimeout(()=>$("rtoggle").click(),2500)},300)}
 
 function line(l){
@@ -699,5 +1004,13 @@ $("close").onclick=()=>{$("pan").hidden=true;$("open").hidden=false};
 setInterval(()=>{if(start)$("dur").textContent=mm(Date.now())},10000);
 setInterval(async()=>{if(!tok||!cidv||!uid)return;try{const st=(await helix("streams?user_id="+uid)).data[0];viewers=st?st.viewer_count:null;if(!$("pan").hidden)render()}catch(e){}},60000);
 </script>
+<p id="copyr" style="text-align:center;color:#adadb8;font-size:12px;margin:18px 0 14px">© 2026 ciuffa62 · <span>Tutti i diritti riservati.</span></p>
+<script src="lingue.js?v=20261130d"></script>
+<script src="pagine.js?v=20261130"></script>
+<script src="condizioni.js?v=20261130"></script>
+<script src="lingue-motore.js?v=20261130"></script>
+<script src="editor.js?v=46"></script>
+<script src="unisci.js?v=2"></script>
+<script src="semplice.js?v=45"></script>
 </body>
 </html>
