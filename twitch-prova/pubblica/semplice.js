@@ -497,3 +497,34 @@
   // il riquadro rivedi nasce muto: appena esiste lo accendo
   setInterval(function () { try { if (!box.hidden && rp && rp.getMuted() && !document.body.classList.contains("recording") && !box.dataset.stsUn) { rp.setMuted(false); box.dataset.stsUn = "1"; if (typeof rmuteLabel === "function") rmuteLabel(); } if (box.hidden) delete box.dataset.stsUn; } catch (e) {} }, 1000);
 })();
+
+// Benvenuto (solo la prima volta, solo in prova): spiega che i 15 giorni sono gratis e fa partire la prova con un clic
+(function () {
+  var KEY = "sts_benvenuto";
+  try { if (localStorage.getItem(KEY)) return; } catch (e) { return; }
+  function aperto(sel) { return [].some.call(document.querySelectorAll(sel), function (e) { return e.offsetParent !== null || getComputedStyle(e).position === "fixed" && getComputedStyle(e).display !== "none" && !e.hidden; }); }
+  var t = setInterval(function () {
+    if (typeof isPro !== "function" || typeof daysLeft !== "function") return;
+    if (isPro() || daysLeft() <= 0) { clearInterval(t); try { localStorage.setItem(KEY, "1"); } catch (e) {} return; }
+    if (aperto(".langpick,.termsmodal,.pagemodal") || !document.getElementById("promodal").hidden) return;
+    clearInterval(t); mostra();
+  }, 600);
+  function mostra() {
+    var m = document.createElement("div");
+    m.id = "stswelcome";
+    m.style.cssText = "position:fixed;inset:0;z-index:3500;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px";
+    m.innerHTML =
+      '<div style="background:#18181b;border:2px solid #1D9E75;border-radius:16px;max-width:520px;width:100%;padding:28px 26px;text-align:center;color:#efeff1;font-family:system-ui,Segoe UI,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.6)">' +
+      '<div style="font-size:26px;font-weight:800;line-height:1.25">🎁 Prova Save That Second gratis per 15 giorni</div>' +
+      '<div style="margin-top:8px;color:#adadb8;font-size:15px">Nessuna carta di credito, niente da pagare.</div>' +
+      '<div style="margin:20px auto 0;display:inline-block;text-align:left;font-size:17px;line-height:1.9">' +
+      '<div>⏪ Torna indietro nelle dirette Twitch e YouTube</div><div>✂️ Scegli il momento al secondo</div><div>💾 Salvalo e condividilo</div></div>' +
+      '<button id="stswgo" style="display:block;width:100%;margin-top:22px;background:#1D9E75;color:#fff;border:none;border-radius:10px;padding:15px;font-size:19px;font-weight:800;cursor:pointer">▶ Inizia la prova gratis</button>' +
+      '<button id="stswpro" style="margin-top:12px;background:none;border:none;color:#f5c518;font-size:14px;font-weight:700;cursor:pointer;text-decoration:underline">⭐ Vedi cosa c\'è nel Pro</button>' +
+      '</div>';
+    document.body.appendChild(m);
+    function chiudi() { try { localStorage.setItem(KEY, "1"); } catch (e) {} m.remove(); }
+    document.getElementById("stswgo").onclick = function () { chiudi(); try { var c = document.getElementById("ch"); if (c) c.focus(); } catch (e) {} };
+    document.getElementById("stswpro").onclick = function () { chiudi(); document.getElementById("promodal").hidden = false; };
+  }
+})();

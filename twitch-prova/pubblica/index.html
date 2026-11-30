@@ -279,8 +279,8 @@ body.yt #open,body.yt #pan{display:none!important}
 <li>📤 Pronte da pubblicare su TikTok, Instagram, YouTube, WhatsApp</li></ul>
 <div class="price">3,50 €<span>una volta sola · per sempre</span></div>
 <div class="price" style="font-size:20px">5,00 €<span>Pro + Sottotitoli</span></div>
-<button id="probuy" class="buy">Acquista Save That Second Pro</button>
-<button id="proupg" class="buy" hidden style="margin-top:8px;background:#1f6f9f">💬 Aggiungi i sottotitoli · 1,50 €</button>
+<button id="probuy" class="buy">⭐ Compra Pro · 3,50 €</button><button id="probuysub" class="buy" style="margin-top:8px;background:#9147ff;color:#fff">💬 Pro + Sottotitoli · 5,00 €</button><div id="prosubinfo" style="font-size:12px;color:#c9c9d1;margin:6px 2px 0;line-height:1.35;text-align:left">💬 Sottotitoli automatici: l'app ascolta la clip (o il tuo commento a voce) e scrive da sola i sottotitoli nel video. Puoi correggerli e tradurli in un'altra lingua. La prima volta scarica il riconoscimento vocale (circa 690 MB), poi funziona sul tuo PC.</div>
+<button id="proupg" class="buy" hidden style="margin-top:8px;background:#1f6f9f">💬 Aggiungi i sottotitoli · 1,50 €</button><div id="proupginfo" hidden style="font-size:12px;color:#c9c9d1;margin:6px 2px 0;line-height:1.35;text-align:left">Solo per chi ha già il Pro: aggiunge i sottotitoli automatici descritti qui sopra, senza ricomprare il Pro.</div>
 </div></div>
 <div class="code"><span>Hai già un codice?</span><input id="procode" placeholder="incolla qui il codice ricevuto per email"><button id="procheck">Attiva</button></div>
 <div id="promsg" class="ri"></div>
@@ -889,7 +889,7 @@ function applyPlan(){
  const pro=isPro(),left=daysLeft(),b=$("trialbadge");b.hidden=false;
  if(pro){b.textContent=hasSubs()?"⭐ Pro + Sottotitoli attivo":"⭐ Pro attivo";b.classList.add("pro");$("probtn").hidden=true}
  else{b.classList.remove("pro");b.textContent=left>1?"Prova gratuita: mancano "+left+" giorni":left===1?"Prova gratuita: ultimo giorno":"Prova finita";$("probtn").hidden=false}
- $("proupg").hidden=!(pro&&!hasSubs());
+ $("proupg").hidden=!(pro&&!hasSubs());$("proupginfo").hidden=$("proupg").hidden;
  const o=$("rq").querySelector('option[value="1080"]');o.disabled=!pro;if(!pro&&$("rq").value==="1080")$("rq").value="720";
  document.querySelectorAll(".wm").forEach(w=>w.dataset.on=pro?"0":"1");
  const locked=!pro&&left<=0;document.body.classList.toggle("locked",locked);
@@ -900,7 +900,10 @@ function applyPlan(){
 $("probtn").onclick=()=>{$("promodal").hidden=false};
 $("proclose").onclick=()=>{$("promodal").hidden=true};
 $("promodal").addEventListener("click",e=>{if(e.target.id==="promodal")$("promodal").hidden=true});
-$("probuy").onclick=()=>{window.open(GUMROAD_URL,"_blank","noopener")};
+// con #pro nell'indirizzo si apre subito la finestra Pro (link diretti)
+if(location.hash==="#pro")setTimeout(()=>{$("promodal").hidden=false},800);
+$("probuy").onclick=()=>{window.open(GUMROAD_URL+"?variant=Pro","_blank","noopener")};
+$("probuysub").onclick=()=>{window.open(GUMROAD_URL+"?variant="+encodeURIComponent("Pro + Sottotitoli automatici / Auto subtitles"),"_blank","noopener")};
 $("proupg").onclick=()=>{window.open(GUMROAD_UPGRADE_URL,"_blank","noopener")};
 $("procheck").onclick=async()=>{const c=$("procode").value.trim();if(!c){$("promsg").textContent="Incolla prima il codice.";return}
  $("procheck").disabled=true;$("promsg").textContent="Controllo il codice…";let r=await gumroadCheck(c);
@@ -1005,12 +1008,12 @@ setInterval(()=>{if(start)$("dur").textContent=mm(Date.now())},10000);
 setInterval(async()=>{if(!tok||!cidv||!uid)return;try{const st=(await helix("streams?user_id="+uid)).data[0];viewers=st?st.viewer_count:null;if(!$("pan").hidden)render()}catch(e){}},60000);
 </script>
 <p id="copyr" style="text-align:center;color:#adadb8;font-size:12px;margin:18px 0 14px">© 2026 ciuffa62 · <span>Tutti i diritti riservati.</span></p>
-<script src="lingue.js?v=20261130d"></script>
+<script src="lingue.js?v=20261130g"></script>
 <script src="pagine.js?v=20261130"></script>
 <script src="condizioni.js?v=20261130"></script>
 <script src="lingue-motore.js?v=20261130"></script>
 <script src="editor.js?v=46"></script>
 <script src="unisci.js?v=2"></script>
-<script src="semplice.js?v=45"></script>
+<script src="semplice.js?v=47"></script>
 </body>
 </html>
