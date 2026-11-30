@@ -521,9 +521,14 @@
       '<div>⏪ Torna indietro nelle dirette Twitch e YouTube</div><div>✂️ Scegli il momento al secondo</div><div>💾 Salvalo e condividilo</div></div>' +
       '<button id="stswgo" style="display:block;width:100%;margin-top:22px;background:#1D9E75;color:#fff;border:none;border-radius:10px;padding:15px;font-size:19px;font-weight:800;cursor:pointer">▶ Inizia la prova gratis</button>' +
       '<button id="stswpro" style="margin-top:12px;background:none;border:none;color:#f5c518;font-size:14px;font-weight:700;cursor:pointer;text-decoration:underline">⭐ Vedi cosa c\'è nel Pro</button>' +
+      '<div style="margin-top:16px;height:4px;background:#2f2f35;border-radius:3px;overflow:hidden"><div id="stswbar" style="height:100%;width:100%;background:#1D9E75;transition:width 7s linear"></div></div>' +
       '</div>';
     document.body.appendChild(m);
-    function chiudi() { try { localStorage.setItem(KEY, "1"); } catch (e) {} m.remove(); }
+    // sparisce da sola dopo 7 secondi (la barra verde mostra il tempo che manca); un clic fuori la chiude subito
+    setTimeout(function () { var br = document.getElementById("stswbar"); if (br) br.style.width = "0%"; }, 50);
+    var auto = setTimeout(function () { if (document.getElementById("stswelcome")) chiudi(); }, 7100);
+    m.addEventListener("click", function (e) { if (e.target === m) chiudi(); });
+    function chiudi() { try { localStorage.setItem(KEY, "1"); } catch (e) {} try { clearTimeout(auto); } catch (e) {} m.remove(); }
     document.getElementById("stswgo").onclick = function () { chiudi(); try { var c = document.getElementById("ch"); if (c) c.focus(); } catch (e) {} };
     document.getElementById("stswpro").onclick = function () { chiudi(); document.getElementById("promodal").hidden = false; };
   }
