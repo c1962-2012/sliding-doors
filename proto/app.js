@@ -1146,7 +1146,55 @@ function schedaSquadra(t){
     ${prossime.length ? `<h3>Prossime partite</h3><div class="rows">${prossime.map(m => riga(m).replace(/<\/div>$/, ` <button type="button" class="prec-btn" data-prec="${m[2]}|${m[3]}">⚔ Precedenti</button></div>`)).join("")}</div>` : ""}
     ${(() => { const cp = season === CURRENT ? (window.COPPE_GIOCATE || []).filter(p => p[4] === t || p[5] === t).slice(-5).reverse() : []; return cp.length ? `<h3>Coppe</h3><div class="vid-list">${cp.map(rigaCoppa).join("")}</div>` : "" })()}
     ${marc.length ? `<h3>Marcatori</h3><div class="rows">${marc.map(x => `<div class="r"><span>${x[0]}</span><span class="num"><b>${x[2]}</b> gol${x[3] ? ` <small>(${x[3]} rig.)</small>` : ""}</span></div>`).join("")}</div>` : ""}
+    ${cartelliniSquadra(t)}
     ${minutiSquadra(t, giocate.length)}`);
+  cartelliniLive(t);
+}
+
+// ---------------- Cartellini di ogni giocatore (solo stagione in corso) ----------------
+// Stagione: da rose-a.js (aggiornato con i dati). Partita in corso o finita oggi: da ESPN in diretta, ogni minuto.
+(function () {
+  const st = document.createElement("style");
+  st.textContent = ".crt-tags{display:grid;gap:4px;margin:0 0 8px}.crt-tag{padding:7px 10px;border-radius:10px;font-size:14px}.crt-tag.sq{background:rgba(255,77,109,.14);border:1px solid var(--bad)}.crt-tag.df{background:rgba(255,207,74,.12);border:1px solid var(--gold)}" +
+    ".crt-list{display:grid;gap:4px;max-height:300px;overflow:auto;padding-right:4px}.crt-r{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.04);font-size:14px}.crt-r .c{white-space:nowrap;font-weight:700}" +
+    ".crt-live{margin:0 0 10px;padding:9px 11px;border-radius:12px;border:1px solid var(--bad);background:rgba(255,77,109,.08);font-size:14px}.crt-live b.l{color:var(--bad)}";
+  document.head.appendChild(st);
+})();
+function cartelliniSquadra(t){
+  if (season !== CURRENT) return "";
+  const R = (window.ROSE_A && ROSE_A.squadre && ROSE_A.squadre[t]) || null;
+  if (!R) return "";
+  const e = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const sq = R.squal || [], df = R.diff || [], ct = R.cart || [];
+  const agg = ROSE_A.aggiornato ? new Date(ROSE_A.aggiornato).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+  return `<h3>🟨🟥 Cartellini</h3><div id="crtLive"></div>
+    <div class="crt-tags">${sq.length ? sq.map(x => `<div class="crt-tag sq">🚫 <b>${e(x[0])}</b> squalificato <small>(${e(x[1])})</small></div>`).join("") : `<div class="crt-tag">🚫 Nessuno squalificato per la prossima partita</div>`}
+    ${df.map(x => `<div class="crt-tag df">⚠️ <b>${e(x[0])}</b> diffidato <small>(${x[1]} ammonizioni: alla prossima salta un turno)</small></div>`).join("")}</div>
+    ${ct.length ? `<div class="crt-list">${ct.map(x => `<div class="crt-r"><span>${e(x[0])}</span><span class="c">${x[1] ? `🟨 ${x[1]}` : ""}${x[1] && x[2] ? " · " : ""}${x[2] ? `🟥 ${x[2]}` : ""}</span></div>`).join("")}</div>` : `<p class="min-note">Nessun cartellino in campionato.</p>`}
+    <p class="min-note">Serie A ${season.replace("-", "/")}, partite finite${agg ? ` (aggiornato ${agg})` : ""}. Le ammonizioni prese insieme al rosso (doppio giallo) non contano per la diffida.</p>`;
+}
+async function cartelliniLive(t){
+  const box = () => document.getElementById("crtLive");
+  if (!box() || season !== CURRENT) return;
+  const norm = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z]/g, "");
+  const NOMI = { "AC Milan": "Milan", "Internazionale": "Inter", "AS Roma": "Roma", "Hellas Verona": "Verona" };
+  const sua = n => { const a = norm(NOMI[n] || n), b = norm(t); return a === b || a.includes(b) || b.includes(a) };
+  const ymd = d => d.toISOString().slice(0, 10).replace(/-/g, "");
+  const agg = window.ROSE_A && ROSE_A.aggiornato ? Date.parse(ROSE_A.aggiornato) : 0;
+  const giro = async () => {
+    if (!box()) return;
+    try {
+      const j = await fetch("https://site.api.espn.com/apis/site/v2/sports/soccer/ita.1/scoreboard?dates=" + ymd(new Date()), { cache: "no-store" }).then(r => r.json());
+      const ev = (j.events || []).find(x => x.competitions[0].competitors.some(c => sua(c.team.displayName)));
+      if (!ev || ev.status.type.state === "pre" || (ev.status.type.state === "post" && Date.parse(ev.date) + 3 * 36e5 < agg)) { box().innerHTML = ""; return }
+      const co = ev.competitions[0], mio = co.competitors.find(c => sua(c.team.displayName)), H = co.competitors.find(c => c.homeAway === "home"), A = co.competitors.find(c => c.homeAway === "away");
+      const cart = (co.details || []).filter(d => (d.yellowCard || d.redCard) && d.team && d.team.id === mio.team.id).map(d => `${d.redCard ? "🟥" : "🟨"} ${((d.athletesInvolved || [])[0] || {}).displayName || "?"} <small>${(d.clock || {}).displayValue || ""}</small>`);
+      const live = ev.status.type.state === "in";
+      box().innerHTML = `<div class="crt-live"><b class="l">${live ? "🔴 IN DIRETTA" : "✅ Finita oggi"}</b> · ${H.team.shortDisplayName || H.team.displayName} ${H.score}-${A.score} ${A.team.shortDisplayName || A.team.displayName} ${live ? `<small>${ev.status.displayClock || ""}</small>` : ""}<br>${cart.length ? cart.join(" · ") : "Nessun cartellino in questa partita"}${live ? "<br><small>Si aggiorna da solo ogni minuto. Nei conteggi qui sotto entra a fine partita.</small>" : ""}</div>`;
+      if (live) setTimeout(giro, 60e3);
+    } catch (e) {}
+  };
+  giro();
 }
 
 // ---------------- Minuti giocati da ogni giocatore (solo stagione in corso) ----------------
@@ -1610,7 +1658,7 @@ document.addEventListener("click", e => {
   const compBozza = () => (partitaBozza() || {}).comp || "Serie A";
   const avversaria = () => { const p = partitaBozza(); return p ? (p.casa === bozza.t ? p.ospite : p.casa) : null };
   const squadraDi = s => s === "me" ? bozza.t : avversaria();
-  const conAvv = () => rosa(avversaria() || "").length > 0;
+  const conAvv = () => false;   // da novembre 2026: una formazione = una squadra sola (l'avversaria, se si vuole, si fa a parte)
   const azzera = () => { bozza.me = { ...bozza.me, xi: vuoto() }; bozza.avv = { ...bozza.avv, xi: vuoto() } };
   const squadre = () => [...new Set(righe().flatMap(m => [m[1], m[2]]))].sort();
   const partiteDi = t => prossime().filter(p => p.casa === t || p.ospite === t).slice(0, 8);
@@ -1639,19 +1687,26 @@ document.addEventListener("click", e => {
     if (scelta && !bozza.giro) bozza.giro = giro(scelta);
     if (!gs.some(g => g.k === bozza.giro)) bozza.giro = gs[0].k;
     const lista = gs.find(g => g.k === bozza.giro).l;
-    if (!lista.some(p => p.mid === bozza.mid)){ bozza.mid = lista[0].mid; azzera() }
-    bozza.t = partitaBozza().casa;   // in basso la squadra di casa, in alto quella in trasferta
+    { const mia = bozza.t && lista.find(p => p.casa === bozza.t || p.ospite === bozza.t);
+      if (mia && mia.mid !== bozza.mid){ bozza.mid = mia.mid; azzera() }
+      else if (!lista.some(p => p.mid === bozza.mid)){ bozza.mid = lista[0].mid; azzera() } }
+    { const pb = partitaBozza(); if (bozza.t !== pb.casa && bozza.t !== pb.ospite) bozza.t = pb.casa; }
     const pos = gs.findIndex(g => g.k === bozza.giro); $("formPrev").disabled = pos <= 0; $("formNext").disabled = pos >= gs.length - 1;
     // tutte le giornate e le coppe anche come pulsanti: si salta direttamente a quella che si vuole
     $("formGiri").innerHTML = gs.map(g => `<button type="button" data-giro="${g.k}" aria-pressed="${g.k === bozza.giro}" title="${g.nome}">${g.k[0] === "A" ? g.l[0].g + "ª" : "🏆 " + g.l[0].comp.replace(" League", "")}</button>`).join("");
     $("formGiro").innerHTML = gs.map(g => `<option value="${g.k}" ${g.k === bozza.giro ? "selected" : ""}>${g.nome}</option>`).join("");
-    $("formMatch").innerHTML = lista.map(p => `<button type="button" data-mid="${p.mid}" aria-pressed="${p.mid === bozza.mid}"><span class="sq">${kit(p.casa)}${C.esc(p.casa)}</span><span class="sq">${kit(p.ospite)}${C.esc(p.ospite)}</span><small>${fmtDate(p.data)}${p.ora ? ` · ore ${p.ora}` : ""}</small></button>`).join("");
+    // una squadra per pulsante (in ordine alfabetico): non conta contro chi gioca
+    const sqs = lista.flatMap(p => [[p.casa, p], [p.ospite, p]]).filter(([t]) => rosa(t).length).sort((a, b) => a[0].localeCompare(b[0]));
+    $("formMatch").innerHTML = sqs.map(([t, p]) => `<button type="button" data-mid="${p.mid}" data-t="${C.esc(t)}" aria-pressed="${p.mid === bozza.mid && t === bozza.t}"><span class="sq">${kit(t)}${C.esc(t)}</span><small>${fmtDate(p.data)}${p.ora ? ` · ore ${p.ora}` : ""}</small></button>`).join("");
+    // in cima: tutte le squadre, si tocca solo quella che si vuole (la partita la trova l'app)
+    const tutte = [...new Set(ps.flatMap(p => [p.casa, p.ospite]))].filter(t => rosa(t).length && righe().some(m => m[1] === t || m[2] === t)).sort((a, b) => a.localeCompare(b));
+    $("formTeams").innerHTML = tutte.map(t => `<button type="button" data-team="${C.esc(t)}" aria-pressed="${t === bozza.t}">${kit(t)}${C.esc(t)}</button>`).join("");
     disegnaModuli(); disegnaCampo(); controllaBozza();
   }
   function disegnaModuli(){
     const riga = s => `<div class="frm-modrow"><div class="frm-modt">${kit(squadraDi(s))}${C.esc(squadraDi(s))}</div><div class="frm-mod">${MODULI.map(x => `<button type="button" data-s="${s}" data-mod="${x}" aria-pressed="${x === bozza[s].modulo}">${x}</button>`).join("")}</div></div>`;
     const p = partitaBozza();
-    $("formModulo").innerHTML = (p ? `<div class="frm-scelta">✅ Stai facendo: <b>${C.esc(p.casa)} – ${C.esc(p.ospite)}</b><small>${p.comp} · ${fmtDate(p.data)}${p.ora ? ` ore ${p.ora}` : ""}</small></div><div class="frm-big">👉 3. Scegli i moduli</div>` : "") + riga("me") + (conAvv() ? riga("avv") : `<p class="frm-info">La rosa di ${C.esc(avversaria() || "")} non è disponibile: fai solo la formazione di ${C.esc(bozza.t)}.</p>`);
+    $("formModulo").innerHTML = (p ? `<div class="frm-scelta">✅ Stai facendo: <b>${kit(bozza.t)}${C.esc(bozza.t)}</b><small>${p.comp === "Serie A" ? `${p.g}ª giornata Serie A` : p.comp} · ${fmtDate(p.data)}${p.ora ? ` ore ${p.ora}` : ""}</small></div><div class="frm-big">👉 2. Scegli il modulo</div>` : "") + riga("me") + (conAvv() ? riga("avv") : "");
   }
   // se per la partita scelta le ufficiali sono già uscite la formazione non si può più fare
   let chiusa = null;   // mid della partita chiusa
@@ -1663,7 +1718,7 @@ document.addEventListener("click", e => {
   }
   const bloccata = () => { const p = partitaBozza(); return !p || chiusa === p.mid || !!leggiK(KEY_UFF, {})[p.mid] };
   // posizione sul campo intero: la tua squadra nella metà bassa, l'avversaria in quella alta (a specchio)
-  const postiCampo = s => posti(bozza[s].modulo).map(p => { const y = 50 + p.y / 2; return { ...p, y: s === "me" ? y : 100 - y } });
+  const postiCampo = s => conAvv() ? posti(bozza[s].modulo).map(p => { const y = 50 + p.y / 2; return { ...p, y: s === "me" ? y : 100 - y } }) : posti(bozza[s].modulo);
   function disegnaCampo(){
     const comp = compBozza(), lati = conAvv() ? ["me", "avv"] : ["me"];
     $("formPitch").innerHTML = `<div class="mid"></div><div class="cc"></div>` + lati.map(s => {
@@ -1679,6 +1734,7 @@ document.addEventListener("click", e => {
       return `<div class="frm-infot">${kit(t)}<b>${C.esc(t)}</b></div>` + (comp === "Serie A" ? (elenco("🟥 Squalificati", [...sq.keys()]) || "<div>🟥 Nessuno squalificato</div>") + elenco("🟨 Diffidati", [...df.keys()]) : "") + elenco("🚑 Infortunati (segnati da te)", [...inf]) };
     $("formInfo").innerHTML = rosa(bozza.t).length ? `<div class="frm-info">${comp !== "Serie A" ? `<div>🏆 Partita di ${comp}: le squalifiche di campionato qui non contano. Se qualcuno è squalificato in coppa, segnalo con 🚑.</div>` : ""}${lati.map(info).join("")}
       <div>Tocca un cerchio sul campo per scegliere il giocatore: in basso ${C.esc(bozza.t)}${conAvv() ? `, in alto ${C.esc(avversaria())}` : ""}. Nella lista puoi segnare gli infortunati con 🚑.</div></div>` : `<p class="empty">La rosa di ${bozza.t} non è disponibile.</p>`;
+    if (comp === "Serie A" && typeof cartelliniSquadra === "function"){ const ch = cartelliniSquadra(bozza.t); if (ch){ $("formInfo").insertAdjacentHTML("beforeend", `<div class="frm-crt">${ch}</div>`); cartelliniLive(bozza.t) } }
     $("formPitch").style.opacity = bloccata() ? ".4" : "";
     if (bloccata()){
       $("formInfo").innerHTML = `<p class="frm-chiusa">🔒 Le formazioni ufficiali di questa partita sono già uscite: la formazione non si può più fare. Scegli un'altra partita.</p>`;
@@ -1694,8 +1750,12 @@ document.addEventListener("click", e => {
   $("formPrev").addEventListener("click", () => sposta(-1));
   $("formNext").addEventListener("click", () => sposta(1));
   $("formGiro").addEventListener("change", e => { bozza.giro = e.target.value; bozza.mid = null; disegnaNuova() });
-  $("formMatch").addEventListener("click", e => { const b = e.target.closest("[data-mid]"); if (!b) return; if (b.dataset.mid !== bozza.mid){ bozza.mid = b.dataset.mid; azzera(); disegnaNuova() }
+  $("formMatch").addEventListener("click", e => { const b = e.target.closest("[data-mid]"); if (!b) return; if (b.dataset.mid !== bozza.mid || b.dataset.t !== bozza.t){ bozza.mid = b.dataset.mid; bozza.t = b.dataset.t; azzera(); disegnaNuova() }
     $("formModulo").scrollIntoView({ behavior: "smooth", block: "start" }) });   // si va subito alla formazione della partita scelta
+  $("formTeams").addEventListener("click", e => { const b = e.target.closest("[data-team]"); if (!b) return;
+    const t = b.dataset.team, p = prossime().find(x => x.casa === t || x.ospite === t); if (!p) return;
+    if (t !== bozza.t || p.mid !== bozza.mid){ bozza.t = t; bozza.giro = giro(p); bozza.mid = p.mid; azzera(); disegnaNuova() }
+    $("formModulo").scrollIntoView({ behavior: "smooth", block: "start" }) });
   $("formModulo").addEventListener("click", e => { const b = e.target.closest("[data-mod]"); if (!b) return; bozza[b.dataset.s].modulo = b.dataset.mod; disegnaModuli(); disegnaCampo() });
   $("formPitch").addEventListener("click", e => { const s = e.target.closest("[data-i]"); if (s && !bloccata()) scegli(s.dataset.s, +s.dataset.i) });
 
@@ -1703,10 +1763,10 @@ document.addEventListener("click", e => {
   function scegli(s, i){
     const t = squadraDi(s), comp = compBozza(), ruolo = posti(bozza[s].modulo)[i].r, xi = bozza[s].xi;
     const disegna = () => {
-      const sq = squal(t, comp), df = diff(t, comp), inf = infortunati(t);
+      const sq = squal(t, comp), df = diff(t, comp), inf = infortunati(t), cartN = new Map(((R.squadre[t] || {}).cart || []).map(x => [x[0], [x[1], x[2]]]));
       const riga = p => {
-        const [n, , num] = p, no = sq.has(n) || inf.has(n), dove = xi.indexOf(n);
-        const tag = [sq.has(n) && `🟥 squalificato (${sq.get(n)})`, inf.has(n) && "🚑 infortunato", df.has(n) && `🟨 diffidato (${df.get(n)} gialli)`, dove >= 0 && dove !== i && "già in campo"].filter(Boolean).join(" · ");
+        const [n, , num] = p, no = sq.has(n) || inf.has(n), dove = xi.indexOf(n), cc = comp === "Serie A" ? cartN.get(n) : null;
+        const tag = [sq.has(n) && `🟥 squalificato (${sq.get(n)})`, inf.has(n) && "🚑 infortunato", df.has(n) && `⚠️ diffidato`, cc && cc[0] && `🟨 ${cc[0]} ammonizion${cc[0] === 1 ? "e" : "i"}`, cc && cc[1] && `🟥 ${cc[1]} espulsion${cc[1] === 1 ? "e" : "i"}`, dove >= 0 && dove !== i && "già in campo"].filter(Boolean).join(" · ");
         return `<div class="p"><button type="button" data-n="${C.esc(n)}" ${no ? "disabled" : ""}><span class="num">${num ?? ""}</span><span>${C.esc(n)}${tag ? `<br><span class="tag">${tag}</span>` : ""}</span></button>
           <button type="button" class="inf" data-inf="${C.esc(n)}" aria-pressed="${inf.has(n)}" title="Segna o togli infortunato">🚑</button></div>`;
       };
@@ -1737,7 +1797,7 @@ document.addEventListener("click", e => {
     if (await scaricaUfficiali(p)){ chiusa = p.mid; disegnaCampo(); C.avvisa("Troppo tardi: le formazioni ufficiali sono già uscite"); return }
     const l = leggi();
     l.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), mia: true, nome: f.nome, creata: new Date().toISOString(), stagione: CURRENT,
-      mid: p.mid, comp: p.comp, casa: p.casa, ospite: p.ospite, t0: p.t0, data: p.data, ora: p.ora, slug: p.slug, eid: p.eid,
+      mid: p.mid, comp: p.comp, casa: p.casa, ospite: p.ospite, t0: p.t0, data: p.data, ora: p.ora, slug: p.slug, eid: p.eid, g: p.g,
       lato: p.casa === bozza.t ? "h" : "a", modulo: bozza.me.modulo, xi: bozza.me.xi.slice(),
       avv: conAvv() ? { modulo: bozza.avv.modulo, xi: bozza.avv.xi.slice() } : null });
     if (!scrivi(l)){ alert("Non riesco a salvare: questo browser non permette di salvare dati (forse sei in navigazione in incognito)."); return }
@@ -1795,7 +1855,8 @@ document.addEventListener("click", e => {
     const tardi = Date.parse(f.creata) > Math.min(tutte.visto || Infinity, f.t0);
     return { u: u || ua, uMe: u, ua, tardi, tot, ok: tardi ? 0 : (u ? conta(f.xi, u) : 0) + (ua ? conta(f.avv.xi, ua) : 0) };
   }
-  const titoloF = f => ({ t: f.lato === "h" ? f.casa : f.ospite, contro: f.lato === "h" ? f.ospite : f.casa, comp: f.comp, quando: `${f.comp !== "Serie A" ? f.comp + " · " : ""}${fmtDate(f.data)}${f.ora ? ` ore ${f.ora}` : ""}` });
+  const giornataF = f => { if (f.comp !== "Serie A") return f.comp; const g = f.g || ((trova(f.stagione, f.casa + "|" + f.ospite) || [])[5]); return g ? `${g}ª giornata` : "Serie A" };
+  const titoloF = f => ({ t: f.lato === "h" ? f.casa : f.ospite, contro: f.lato === "h" ? f.ospite : f.casa, comp: f.comp, giornata: giornataF(f), quando: `${giornataF(f)} · ${fmtDate(f.data)}${f.ora ? ` ore ${f.ora}` : ""}` });
   const modF = f => f.modulo + (f.avv ? " · " + f.avv.modulo : "");
   const xiHtml = (f, c) => { const T = titoloF(f);
     const sez = (nome, mod, xi, u) => `<div class="frm-infot">${kit(nome)}<b>${C.esc(nome)}</b> <span class="meta">${mod}</span></div><div class="frm-xi">${xi.map(n => `<span>${u ? (new Set(u.xi.map(norm)).has(norm(n)) ? "✅ " : "❌ ") : ""}${C.esc(n)}</span>`).join("")}</div>
@@ -1808,7 +1869,7 @@ document.addEventListener("click", e => {
     $("formList").innerHTML = mie.length ? mie.map(f => {
       const c = controlla(f), T = titoloF(f);
       return `<article class="sch-card"><header><div><h3>${kit(T.t)}${C.esc(T.t)}${f.avv ? ` – ${C.esc(T.contro)}` : ""}</h3>
-        <div class="meta">${f.avv ? "" : `contro ${C.esc(T.contro)} · `}${T.quando} · ${modF(f)} · fatta il ${quandoF(f)}</div></div>
+        <div class="meta">${T.quando} · ${modF(f)} · fatta il ${quandoF(f)}</div></div>
         <div class="punti">${c.u ? `${c.ok}/${c.tot}` : "–"}</div></header>
         <div class="meta">${c.u ? `Hai indovinato ${c.ok} titolari su ${c.tot}` : "In attesa della formazione ufficiale (esce circa un'ora prima)"}</div>
         <div class="sch-acts"><button class="sch-btn send" type="button" data-send="${f.id}">📤 Manda agli amici</button><button class="sch-btn" type="button" data-del="${f.id}">Elimina</button></div>${xiHtml(f, c)}</article>`;
@@ -1819,7 +1880,7 @@ document.addEventListener("click", e => {
       const [mid, lato] = g.split("§"), tutte = l.filter(f => f.mid === mid && f.lato === lato);
       const cl = tutte.map(f => ({ f, c: controlla(f) })).sort((x, y) => !!x.c.tardi - !!y.c.tardi || y.c.ok - x.c.ok || x.f.nome.localeCompare(y.f.nome));
       const T = titoloF(tutte[0]), pronta = cl[0] && cl[0].c.u, med = i => ["🥇", "🥈", "🥉"][i] || `${i + 1}º`;
-      return `<article class="sch-card"><header><div><h3>${kit(T.t)}${C.esc(T.t)}</h3><div class="meta">contro ${C.esc(T.contro)} · ${T.quando} · ${cl.length} formazion${cl.length === 1 ? "e" : "i"} · ${pronta ? "ufficiali uscite" : "ufficiali non ancora uscite"}</div></div></header>
+      return `<article class="sch-card"><header><div><h3>${kit(T.t)}${C.esc(T.t)}</h3><div class="meta">${T.quando} · ${cl.length} formazion${cl.length === 1 ? "e" : "i"} · ${pronta ? "ufficiali uscite" : "ufficiali non ancora uscite"}</div></div></header>
         <div class="sch-rank">${cl.map((x, i) => `<div class="p ${x.f.mia !== false ? "me" : ""}"><span>${pronta && !x.c.tardi ? med(i) : "·"}</span><span>${C.esc(x.f.nome)}${x.f.mia !== false ? " (tu)" : ""} <span class="meta">${modF(x.f)}</span></span><span class="pt">${x.c.tardi ? "<small>fatta dopo le ufficiali</small>" : pronta ? `${x.c.ok}/${x.c.tot}` : "–"}</span></div>`).join("")}</div>
         ${cl.filter(x => x.f.mia === false).map(x => `<details><summary>${C.esc(x.f.nome)} · ${modF(x.f)} · fatta il ${quandoF(x.f)}</summary>${xiHtml(x.f, x.c)}
           <div class="sch-acts"><button class="sch-btn" type="button" data-del="${x.f.id}">Togli dal gruppo</button></div></details>`).join("")}</article>`;
@@ -1834,7 +1895,7 @@ document.addEventListener("click", e => {
     const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#0b1424"); bg.addColorStop(1, "#050a14"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
     g.textBaseline = "top"; g.font = `800 76px ${D}`; g.fillStyle = "#eef3ff"; g.fillText(f.avv ? "LE MIE FORMAZIONI" : "LA MIA FORMAZIONE", 60, 44);
     g.font = `800 60px ${D}`; g.fillStyle = "#ff4d6d"; g.fillText(f.avv ? `${T.t.toUpperCase()} – ${T.contro.toUpperCase()}` : `${T.t.toUpperCase()}  ${f.modulo}`, 60, 130);
-    g.font = `500 30px ${B}`; g.fillStyle = "#93a4c3"; g.fillText(f.avv ? `${T.quando} · ${T.t} ${f.modulo}, ${T.contro} ${f.avv.modulo}` : `contro ${T.contro} · ${T.quando}`, 62, 206);
+    g.font = `500 30px ${B}`; g.fillStyle = "#93a4c3"; g.fillText(f.avv ? `${T.quando} · ${T.t} ${f.modulo}, ${T.contro} ${f.avv.modulo}` : T.quando, 62, 206);
     g.font = `600 36px ${B}`; g.fillStyle = "#ffcf4a"; g.fillText(f.nome || "", 62, 252);
     // campo
     const X = 60, Y = 320, PW = W - 120, PH = 980;
@@ -1865,7 +1926,7 @@ document.addEventListener("click", e => {
   const CAMPI = ["stagione", "mid", "comp", "casa", "ospite", "data", "ora", "slug", "eid", "t0", "lato", "modulo", "nome", "creata", "id"];
   const link = f => C.BASE + "#f=" + C.b64(["3", ...CAMPI.map(k => k === "creata" ? f.creata.slice(0, 16) : f[k]), f.xi.join("|"), f.avv ? f.avv.modulo : "", f.avv ? f.avv.xi.join("|") : ""].join("~"));
   async function manda(f){
-    const T = titoloF(f), testo = `${f.avv ? `Le mie formazioni di ${T.t} – ${T.contro}` : `La mia formazione del ${T.t} contro ${T.contro}`}${f.comp !== "Serie A" ? " in " + f.comp : ""} (${f.modulo}). Aggiungila e sfidami su Sliding Doors Serie A: ${link(f)}`;
+    const T = titoloF(f), testo = `${f.avv ? `Le mie formazioni di ${T.t} – ${T.contro}` : `La mia formazione: ${T.t}, ${T.giornata}`} (${f.modulo}). Aggiungila e sfidami su Sliding Doors Serie A: ${link(f)}`;
     C.condividi({ blob: await immagine(f), testo, nomeFile: `formazione-${T.t}-${(f.nome || "").replace(/[^\w]+/g, "-")}.png`, titolo: "La mia formazione", h2: "Manda la formazione", sub: "L'immagine arriva agli amici insieme al link: toccandolo, la tua formazione entra nel loro gruppo." });
   }
   function importa(cod){
@@ -1999,4 +2060,35 @@ document.addEventListener("click", e => {
   controlla();
   // solo nell'anteprima sul computer: #prova-roma mostra l'avviso con una diretta finta
   if (/^localhost$|^127./.test(location.hostname) && location.hash === "#prova-roma") { popup.dataset.id = "prova"; mostra({ videoId: "dQw4w9WgXcQ", titolo: "Conferenza stampa di vigilia (prova)" }, true) }
+})();
+
+// ---------------- Torna a Save That Second ----------------
+// Il pulsante compare solo a chi è arrivato qui dal bottone "Sliding Doors" dentro Save That Second (?da=sts&torna=indirizzo).
+(function () {
+  const KEY = "sd-da-sts";
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.get("da") === "sts") {
+      const torna = q.get("torna") || "";
+      localStorage.setItem(KEY, JSON.stringify({ torna: /^https?:\/\//.test(torna) ? torna : "" }));
+      q.delete("da"); q.delete("torna");
+      history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
+    }
+  } catch (e) {}
+  let info = null; try { info = JSON.parse(localStorage.getItem(KEY) || "null") } catch (e) {}
+  if (!info) return;
+  const st = document.createElement("style");
+  st.textContent = "#sdTornaSts{position:fixed;left:12px;bottom:12px;z-index:9000;display:flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:22px;background:#1f1f23;border:1px solid #ff6a2b;color:#efeff1;font:700 13px system-ui,Segoe UI,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.5)}" +
+    "#sdTornaSts img{width:30px;height:30px;border-radius:8px;display:block}#sdTornaSts:hover{background:#2a2a30}";
+  document.head.appendChild(st);
+  const b = document.createElement("button");
+  b.type = "button"; b.id = "sdTornaSts"; b.title = "Torna a Save That Second";
+  b.innerHTML = '<img alt="" src="data:image/png;base64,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">⬅ Torna a Save That Second';
+  b.addEventListener("click", () => {
+    // Save That Second è rimasto aperto nella sua scheda: chiudo questa e ci si ritrova lì
+    try { window.close() } catch (e) {}
+    setTimeout(() => { if (!window.closed && info.torna) location.href = info.torna }, 300);
+  });
+  const metti = () => document.body && document.body.appendChild(b);
+  if (document.body) metti(); else document.addEventListener("DOMContentLoaded", metti);
 })();

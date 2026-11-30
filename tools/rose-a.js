@@ -1,6 +1,6 @@
 // Rose delle squadre di Serie A (da ESPN) con squalificati e diffidati calcolati dai cartellini.
 // Serve alla sezione "La mia formazione". Scrive proto/rose-a.js:
-// window.ROSE_A = { stagione, aggiornato, squadre: { Roma: { rosa: [[nome, ruolo P/D/C/A, numero]], squal: [[nome, motivo]], diff: [[nome, gialli]], inf: [nome] } } }
+// window.ROSE_A = { stagione, aggiornato, squadre: { Roma: { rosa: [[nome, ruolo P/D/C/A, numero]], squal: [[nome, motivo]], diff: [[nome, gialli]], cart: [[nome, ammonizioni, espulsioni]], inf: [nome] } } }
 // uso da riga di comando: node tools/rose-a.js   (dopo marcatori-a.js, che scarica i cartellini della stagione)
 const fs = require("fs"), path = require("path");
 const { nomeApp } = require("./marcatori-a.js");
@@ -26,10 +26,11 @@ function cartellini(partite, squadre) {
   for (const [, , h, a, , , , , cart] of finite) {
     const casa = nomeApp(h, squadre), ospite = nomeApp(a, squadre);
     for (const [lato, team] of [["h", casa], ["a", ospite]]) {
-      const s = perSquadra[team] ||= { gialli: {}, nomi: {}, ultima: null };
+      const s = perSquadra[team] ||= { gialli: {}, rossiTot: {}, nomi: {}, ultima: null };
       const miei = cart.filter(c => c[2] === lato && c[0]);
       const rossi = new Set(miei.filter(c => c[3] === "R").map(c => c[0]));
       const ultima = { rossi: [...rossi], soglia: [] };
+      for (const id of rossi) s.rossiTot[id] = (s.rossiTot[id] || 0) + 1;
       for (const [id, nome, , tipo] of miei) {
         s.nomi[id] = nome;
         // il giallo della partita in cui arriva il rosso (doppia ammonizione) non conta per la diffida
@@ -48,7 +49,10 @@ function cartellini(partite, squadre) {
     ];
     const fuori = new Set(squal.map(x => x[0]));
     const diff = Object.entries(s.gialli).filter(([id, n]) => soglia(n + 1) && !fuori.has(s.nomi[id])).map(([id, n]) => [s.nomi[id], n]);
-    esito[team] = { squal, diff };
+    // tutti i cartellini della stagione: [nome, ammonizioni, espulsioni]
+    const ids = new Set([...Object.keys(s.gialli), ...Object.keys(s.rossiTot)]);
+    const cart = [...ids].map(id => [s.nomi[id], s.gialli[id] || 0, s.rossiTot[id] || 0]).sort((x, y) => y[1] - x[1] || y[2] - x[2] || String(x[0]).localeCompare(String(y[0])));
+    esito[team] = { squal, diff, cart };
   }
   return esito;
 }

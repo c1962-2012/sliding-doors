@@ -195,15 +195,20 @@
       <div class="col">
         <section class="panel">
           <h2>La mia formazione</h2>
-          <p class="sub">Scegli la partita che vuoi, di campionato o di coppa, e prima che escano le ufficiali metti moduli e titolari di tutte e due le squadre. Gli squalificati li segna l'app dai cartellini; gli infortunati li segni tu. Quando escono le ufficiali (circa un'ora prima) l'app ti dice quanti ne hai indovinati.</p>
+          <p class="sub">Tocca la tua squadra e prima che escano le ufficiali metti modulo e titolari. Vuoi anche l'avversaria? Falla a parte. Gli squalificati li segna l'app dai cartellini; gli infortunati li segni tu. Quando escono le ufficiali (circa un'ora prima) l'app ti dice quanti ne hai indovinati.</p>
           <div class="sch-firma" id="formFirma"></div>
           <div class="frm-scegli">
-            <div class="frm-big">👉 1. Scegli la giornata (tocca il numero) o la coppa</div>
+            <div class="frm-big">👉 1. Tocca la tua squadra</div>
+            <div class="frm-team" id="formTeams" role="group" aria-label="Squadra"></div>
+            <p class="frm-lab" style="margin:6px 0 0">La partita la trova l&rsquo;app: è la prossima di quella squadra.</p>
+          </div>
+          <details class="frm-scegli" style="padding:10px 12px"><summary style="cursor:pointer;font-weight:700">📅 Vuoi un&rsquo;altra giornata? (facoltativo)</summary>
+            <div class="frm-big" style="margin-top:8px">Scegli la giornata (tocca il numero) o la coppa</div>
             <div class="frm-nav"><button type="button" id="formPrev" aria-label="Giornata prima">◀</button><select id="formGiro" aria-label="Giornata o coppa"></select><button type="button" id="formNext" aria-label="Giornata dopo">▶</button></div>
             <div class="frm-giri" id="formGiri" role="group" aria-label="Tutte le giornate e le coppe"></div>
-            <div class="frm-big">👉 2. Tocca la partita che vuoi</div>
-          <div class="frm-partite" id="formMatch" role="group" aria-label="Partita"></div>
-          </div>
+            <div class="frm-big">Squadre di quella giornata</div>
+          <div class="frm-partite" id="formMatch" role="group" aria-label="Squadra"></div>
+          </details>
           
           <div class="frm-mod" id="formModulo" role="group" aria-label="Modulo"></div>
           <div class="frm-pitch" id="formPitch"></div>
