@@ -454,7 +454,7 @@
   document.addEventListener("click", function (e) { if (e.target && e.target.closest && e.target.closest("#edplay,#edmake")) stsShowEditor(); if (e.target && e.target.closest && e.target.closest("#edmake,#edcamgo")) window._stsMade = true; }, true);
 
   // ── Aggiornamenti: il cliente decide (tranne quando senza aggiornare l'app non funziona più) ──
-  var APP_VERSION = "1.0.3";
+  var APP_VERSION = "1.0.4";
   function vnum(v) { return String(v || "0").split(".").map(function (x) { return +x || 0; }); }
   function vcmp(a, b) { a = vnum(a); b = vnum(b); for (var i = 0; i < Math.max(a.length, b.length); i++) { var d = (a[i] || 0) - (b[i] || 0); if (d) return d > 0 ? 1 : -1; } return 0; }
   // copia nel computer: sempre accesa sul sito vero; sul computer di prova solo con ?prova-agg
@@ -503,7 +503,9 @@
     if (tried === info.version) return; // già installata in questa sessione (evita giri a vuoto)
     if (g("stsupd")) return; // avviso già sullo schermo
     if (stsBusy()) { if (!stsUpdTimer) stsUpdTimer = setInterval(function () { if (!stsBusy()) { clearInterval(stsUpdTimer); stsUpdTimer = null; stsAutoUpdate(info); } }, 15000); return; }
-    var news = (info.news || []).map(function (n) { return '<li style="margin-bottom:4px">' + esc2(n) + "</li>"; }).join("");
+    // novità nella lingua del cliente (version.json: news_en, news_de…), se manca in italiano
+    var lg = "it"; try { lg = window.RivediLang ? RivediLang.get() : "it"; } catch (e) {}
+    var news = (info["news_" + lg] || info.news || []).map(function (n) { return '<li style="margin-bottom:4px">' + esc2(n) + "</li>"; }).join("");
     var m = document.createElement("div"); m.id = "stsupd";
     m.style.cssText = "position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center";
     m.innerHTML = '<div style="background:#18181b;border:2px solid #9147ff;border-radius:14px;padding:22px 24px;width:min(560px,92vw);color:#efeff1;font:15px system-ui,Segoe UI,sans-serif">' +
@@ -525,7 +527,7 @@
   if (/[?&]mostra-agg\b/.test(location.search) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
     setTimeout(function () {
       try { sessionStorage.removeItem("sts_upd_try"); } catch (e) {}
-      stsAutoUpdate({ version: "1.0.4", _demo: true, news: ["🔊 Effetti sonori nell'editor (Pro): 575 suoni liberi divisi per tipo (stadio, pubblico, transizioni, botte…). Li ascolti, li aggiungi e li sposti nel punto giusto della clip.", "🔔 Quando esce una versione nuova, l'app te lo dice da sola con le novità: tu premi «Installa l'aggiornamento»."] });
+      fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (v) { v._demo = true; v.version = v.version + " (prova)"; stsAutoUpdate(v); });
     }, 2500);
   }
   // dopo l'installazione: conferma breve che sparisce da sola

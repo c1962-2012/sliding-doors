@@ -1,7 +1,14 @@
 {
-  "version": "1.0.3",
+  "version": "1.0.4",
   "date": "01/12/2026",
-  "news": ["🎵 Musiche nuove negli Effetti sonori: 52 brani da 5 a 30 secondi (allegra, epica, rock, hip hop, lo-fi, suspense…), al posto delle musichette troppo corte.", "🔔 Quando esce una versione nuova, l'app te lo dice da sola con le novità: tu premi «Installa l'aggiornamento»."],
+  "news": ["🌍 Effetti sonori in tutte le lingue dell'app: nomi dei suoni, tipi e ricerca.", "🌍 Anche le novità degli aggiornamenti arrivano nella tua lingua."],
+  "news_en": ["🌍 Sound effects in every app language: sound names, types and search.", "🌍 Update news now arrive in your language too."],
+  "news_es": ["🌍 Efectos de sonido en todos los idiomas de la app: nombres de los sonidos, tipos y búsqueda.", "🌍 Las novedades de las actualizaciones también llegan en tu idioma."],
+  "news_pt": ["🌍 Efeitos sonoros em todos os idiomas do app: nomes dos sons, tipos e busca.", "🌍 As novidades das atualizações também chegam no seu idioma."],
+  "news_de": ["🌍 Soundeffekte in allen Sprachen der App: Namen der Sounds, Kategorien und Suche.", "🌍 Auch die Neuigkeiten der Updates kommen jetzt in deiner Sprache."],
+  "news_fr": ["🌍 Effets sonores dans toutes les langues de l'app : noms des sons, types et recherche.", "🌍 Les nouveautés des mises à jour arrivent aussi dans ta langue."],
+  "news_tr": ["🌍 Ses efektleri uygulamanın tüm dillerinde: ses adları, türler ve arama.", "🌍 Güncelleme yenilikleri de artık senin dilinde."],
+  "news_pl": ["🌍 Efekty dźwiękowe we wszystkich językach aplikacji: nazwy dźwięków, rodzaje i wyszukiwanie.", "🌍 Nowości w aktualizacjach też przychodzą w twoim języku."],
   "minVersion": "1.0",
   "requiredReason": ""
 }
