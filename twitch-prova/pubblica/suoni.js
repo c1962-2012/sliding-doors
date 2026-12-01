@@ -94,8 +94,9 @@
     var b = await (await fetch("../demo/clip-italiano-sottotitoli.mp4")).blob();
     recBlob = b; var p = document.getElementById("recprev"); p.src = URL.createObjectURL(b);
     var go = function () { var e = document.getElementById("edbtn"); if (e) e.click(); else setTimeout(go, 300); }; setTimeout(go, 800);
+    var want = (location.search.match(/provasuoni=([a-z]+)/) || [])[1]; if (want) setTimeout(function () { cat = want; cats(); list(); var f = document.getElementById("sncats"); if (f) f.scrollIntoView({ block: "center" }); }, 2500);
   }
-  var sc = document.createElement("script"); sc.src = "suoni/elenco.js?v=1"; document.head.appendChild(sc);
+  var sc = document.createElement("script"); sc.src = "suoni/elenco.js?v=2"; document.head.appendChild(sc);
   init();
   // solo sul computer di prova: online non deve mai toccare la licenza del cliente
   if (/[?&]provasuoni\b/.test(location.search) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) prova();

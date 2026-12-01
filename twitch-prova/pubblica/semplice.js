@@ -454,7 +454,7 @@
   document.addEventListener("click", function (e) { if (e.target && e.target.closest && e.target.closest("#edplay,#edmake")) stsShowEditor(); if (e.target && e.target.closest && e.target.closest("#edmake,#edcamgo")) window._stsMade = true; }, true);
 
   // ── Aggiornamenti: il cliente decide (tranne quando senza aggiornare l'app non funziona più) ──
-  var APP_VERSION = "1.0.2";
+  var APP_VERSION = "1.0.3";
   function vnum(v) { return String(v || "0").split(".").map(function (x) { return +x || 0; }); }
   function vcmp(a, b) { a = vnum(a); b = vnum(b); for (var i = 0; i < Math.max(a.length, b.length); i++) { var d = (a[i] || 0) - (b[i] || 0); if (d) return d > 0 ? 1 : -1; } return 0; }
   // copia nel computer: sempre accesa sul sito vero; sul computer di prova solo con ?prova-agg
@@ -487,13 +487,70 @@
     g("stsupdgo").onclick = function () { this.disabled = true; this.textContent = "⏳ Aggiorno…"; doUpdate(); };
     if (!forced) g("stsupdno").onclick = function () { m.remove(); };
   }
+  // ── Aggiornamento: esce da solo l'avviso con le novità, si installa solo quando il cliente conferma ──
+  // Non compare mentre il cliente registra, è nell'editor o ha una clip non ancora chiusa: aspetta che abbia finito.
+  function stsBusy() {
+    try {
+      if (document.body.classList.contains("recording")) return true;
+      var ed = g("edmodal"); if (ed && !ed.hidden) return true;
+      if (typeof recBlob !== "undefined" && recBlob) return true;
+    } catch (e) {}
+    return false;
+  }
+  var stsUpdTimer = null;
+  function stsAutoUpdate(info) {
+    var tried = null; try { tried = sessionStorage.getItem("sts_upd_try"); } catch (e) {}
+    if (tried === info.version) return; // già installata in questa sessione (evita giri a vuoto)
+    if (g("stsupd")) return; // avviso già sullo schermo
+    if (stsBusy()) { if (!stsUpdTimer) stsUpdTimer = setInterval(function () { if (!stsBusy()) { clearInterval(stsUpdTimer); stsUpdTimer = null; stsAutoUpdate(info); } }, 15000); return; }
+    var news = (info.news || []).map(function (n) { return '<li style="margin-bottom:4px">' + esc2(n) + "</li>"; }).join("");
+    var m = document.createElement("div"); m.id = "stsupd";
+    m.style.cssText = "position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center";
+    m.innerHTML = '<div style="background:#18181b;border:2px solid #9147ff;border-radius:14px;padding:22px 24px;width:min(560px,92vw);color:#efeff1;font:15px system-ui,Segoe UI,sans-serif">' +
+      '<div style="font-size:22px;font-weight:700;margin-bottom:4px">🆕 Nuova versione di Save That Second</div>' +
+      '<div style="color:#adadb8;margin-bottom:12px"><span>Versione nuova:</span> <b style="color:#fff">' + esc2(info.version) + '</b> · <span>la tua:</span> <b style="color:#fff">' + APP_VERSION + '</b></div>' +
+      (news ? '<div style="font-weight:700;margin-bottom:6px">Cosa c\'è di nuovo:</div><ul style="margin:0 0 16px 18px;padding:0">' + news + "</ul>" : "") +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" id="stsupdgo" style="font-size:17px;font-weight:700;padding:12px 20px;border:none;border-radius:10px;background:#2ecc71;color:#06210f;cursor:pointer">⬇️ Installa l\'aggiornamento</button>' +
+      '<button type="button" id="stsupdno" style="font-size:15px;padding:12px 18px;border:1px solid #555;border-radius:10px;background:#2f2f35;color:#fff;cursor:pointer">Più tardi</button></div></div>';
+    document.body.appendChild(m);
+    g("stsupdno").onclick = function () { m.remove(); };
+    g("stsupdgo").onclick = function () {
+      this.disabled = true; this.textContent = "⏳ Installo…";
+      try { sessionStorage.setItem("sts_upd_try", info.version); localStorage.setItem("sts_upd_news", JSON.stringify({ version: info.version })); } catch (e) {}
+      if (info._demo) { setTimeout(function () { m.remove(); stsShowDone(info); }, 1500); return; }
+      doUpdate();
+    };
+  }
+  // solo sul computer di prova: ?mostra-agg fa vedere l'avviso senza installare niente
+  if (/[?&]mostra-agg\b/.test(location.search) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+    setTimeout(function () {
+      try { sessionStorage.removeItem("sts_upd_try"); } catch (e) {}
+      stsAutoUpdate({ version: "1.0.4", _demo: true, news: ["🔊 Effetti sonori nell'editor (Pro): 575 suoni liberi divisi per tipo (stadio, pubblico, transizioni, botte…). Li ascolti, li aggiungi e li sposti nel punto giusto della clip.", "🔔 Quando esce una versione nuova, l'app te lo dice da sola con le novità: tu premi «Installa l'aggiornamento»."] });
+    }, 2500);
+  }
+  // dopo l'installazione: conferma breve che sparisce da sola
+  (function () {
+    var s = null; try { s = localStorage.getItem("sts_upd_news"); } catch (e) {}
+    if (!s) return;
+    var info = null; try { info = JSON.parse(s); } catch (e) {}
+    if (!info || vcmp(APP_VERSION, info.version) < 0) return;
+    try { localStorage.removeItem("sts_upd_news"); } catch (e) {}
+    stsShowDone(info);
+  })();
+  function stsShowDone(info) {
+    var m = document.createElement("div"); m.id = "stsupdok";
+    m.style.cssText = "position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:10060;background:#18181b;border:2px solid #2ecc71;border-radius:12px;padding:12px 20px;color:#efeff1;font:17px system-ui,Segoe UI,sans-serif;font-weight:700;box-shadow:0 6px 30px #000";
+    m.innerHTML = '✅ <span>Aggiornato alla versione</span> ' + esc2(info.version);
+    var show = function () { document.body.appendChild(m); setTimeout(function () { m.remove(); }, 6000); };
+    if (document.body) setTimeout(show, 800); else document.addEventListener("DOMContentLoaded", function () { setTimeout(show, 800); });
+  }
   async function checkUpdate(manual) {
     var lab = g("stsverbtn");
     try {
       if (manual && lab) lab.textContent = "⏳ Controllo…";
       var info = await (await fetch("version.json?t=" + Date.now(), { cache: "no-store" })).json();
       var forced = info.minVersion && vcmp(APP_VERSION, info.minVersion) < 0;
-      if (vcmp(info.version, APP_VERSION) > 0) showUpdate(info, forced);
+      if (vcmp(info.version, APP_VERSION) > 0) stsAutoUpdate(info);
       else if (manual) alert(tt("Hai già l'ultima versione.") + " (" + APP_VERSION + ")");
     } catch (e) { if (manual) alert(tt("Non riesco a controllare gli aggiornamenti adesso: controlla la connessione e riprova.")); }
     if (lab) lab.textContent = "🔄 Controlla aggiornamenti";
@@ -501,6 +558,8 @@
   (function () {
     var f = g("copyr"); if (f) { var sp = document.createElement("span"); sp.innerHTML = ' · <span>Versione</span> <b>' + APP_VERSION + '</b> · <button type="button" id="stsverbtn" style="background:none;border:1px solid #555;color:#adadb8;border-radius:6px;padding:2px 8px;cursor:pointer;font-size:12px">🔄 Controlla aggiornamenti</button>'; f.appendChild(sp); g("stsverbtn").onclick = function () { checkUpdate(true); }; }
     setTimeout(function () { checkUpdate(false); }, 1500);
+    // con l'app aperta controlla di nuovo ogni 30 minuti
+    setInterval(function () { checkUpdate(false); }, 30 * 60 * 1000);
   })();
 
   // 🚪 Sliding Doors: collegamento sempre visibile (anche nell'editor e a schermo intero)

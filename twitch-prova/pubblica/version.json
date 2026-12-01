@@ -1,7 +1,7 @@
 {
-  "version": "1.0.2",
+  "version": "1.0.3",
   "date": "01/12/2026",
-  "news": ["🔊 Novità: Effetti sonori nell'editor (Pro) — 575 suoni liberi divisi per tipo: stadio, pubblico, transizioni, botte, suspense, divertenti e altri. Li ascolti, li aggiungi e li sposti nel punto giusto della clip.", "Ora puoi incollare anche l'indirizzo del canale YouTube (youtube.com/@nome).", "Tolto il pulsante «Trascinami nella chat», che non funzionava: per mandare il video su WhatsApp usa la graffetta 📎."],
+  "news": ["🎵 Musiche nuove negli Effetti sonori: 52 brani da 5 a 30 secondi (allegra, epica, rock, hip hop, lo-fi, suspense…), al posto delle musichette troppo corte.", "🔔 Quando esce una versione nuova, l'app te lo dice da sola con le novità: tu premi «Installa l'aggiornamento»."],
   "minVersion": "1.0",
   "requiredReason": ""
 }
