@@ -454,7 +454,7 @@
   document.addEventListener("click", function (e) { if (e.target && e.target.closest && e.target.closest("#edplay,#edmake")) stsShowEditor(); if (e.target && e.target.closest && e.target.closest("#edmake,#edcamgo")) window._stsMade = true; }, true);
 
   // ── Aggiornamenti: il cliente decide (tranne quando senza aggiornare l'app non funziona più) ──
-  var APP_VERSION = "1.0.1";
+  var APP_VERSION = "1.0.2";
   function vnum(v) { return String(v || "0").split(".").map(function (x) { return +x || 0; }); }
   function vcmp(a, b) { a = vnum(a); b = vnum(b); for (var i = 0; i < Math.max(a.length, b.length); i++) { var d = (a[i] || 0) - (b[i] || 0); if (d) return d > 0 ? 1 : -1; } return 0; }
   // copia nel computer: sempre accesa sul sito vero; sul computer di prova solo con ?prova-agg

@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1",
+  "version": "1.0.2",
   "date": "01/12/2026",
-  "news": ["Ora puoi incollare anche l'indirizzo del canale YouTube (youtube.com/@nome).", "Tolto il pulsante «Trascinami nella chat», che non funzionava: per mandare il video su WhatsApp usa la graffetta 📎."],
+  "news": ["🔊 Novità: Effetti sonori nell'editor (Pro) — 575 suoni liberi divisi per tipo: stadio, pubblico, transizioni, botte, suspense, divertenti e altri. Li ascolti, li aggiungi e li sposti nel punto giusto della clip.", "Ora puoi incollare anche l'indirizzo del canale YouTube (youtube.com/@nome).", "Tolto il pulsante «Trascinami nella chat», che non funzionava: per mandare il video su WhatsApp usa la graffetta 📎."],
   "minVersion": "1.0",
   "requiredReason": ""
 }

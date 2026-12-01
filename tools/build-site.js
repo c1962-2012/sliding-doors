@@ -129,6 +129,8 @@ if (fs.existsSync(path.join(sts, "index.html"))) {
   for (const dest of ["savethatsecond", "rivedi"]) {
     fs.mkdirSync(path.join(out, dest), { recursive: true });
     for (const f of files) fs.copyFileSync(path.join(sts, f), path.join(out, dest, f));
+    // effetti sonori (cartella suoni/: 575 file CC0 + elenco.js)
+    if (fs.existsSync(path.join(sts, "suoni"))) fs.cpSync(path.join(sts, "suoni"), path.join(out, dest, "suoni"), { recursive: true });
   }
   console.log("Save That Second:", files.length, "file →", files.join(", "));
 }

@@ -790,13 +790,14 @@
       }
       playing = true; vid.currentTime = 0;
       var stop = function () {
-        var wasRec = rendering; micDetach(); playing = false; rendering = false; unVol(); runAC = null; runDest = null; cancelAnimationFrame(raf); if (wasRec && camStream) camOff(true); vid.pause(); if (mEl) mEl.pause(); if (vEl) vEl.pause(); if (cEl) cEl.pause();
+        var wasRec = rendering; micDetach(); playing = false; rendering = false; unVol(); runAC = null; runDest = null; cancelAnimationFrame(raf); if (wasRec && camStream) camOff(true); vid.pause(); if (window.stsSuoniStop) try { window.stsSuoniStop(); } catch (e) {} if (mEl) mEl.pause(); if (vEl) vEl.pause(); if (cEl) cEl.pause();
         var finish = function () { ac.close(); done(recording ? new Blob(chunks, { type: mime }) : null); };
         if (mr && mr.state !== "inactive") { mr.onstop = finish; mr.stop(); } else finish();
       };
       vid.onended = stop; run.stop = stop;
       var loop = function () { frame(); if (recording) $e("edmsg").textContent = "Creo la clip… " + Math.floor(vid.currentTime) + " / " + Math.floor(dur) + " s"; raf = requestAnimationFrame(loop); };
       vid.play().then(function () {
+        if (window.stsSuoniStart) try { window.stsSuoniStart(ac, dest); } catch (e) {}
         if (mEl) mEl.play();
         if (cEl) { cEl.currentTime = 0; cEl.play().catch(function () {}); }
         if (vEl) { vEl.currentTime = 0; vEl.play();
@@ -814,7 +815,7 @@
   };
   $e("edmake").onclick = function () {
     if (playing) return;
-    if (!texts.some(function (o) { return o && o.t; }) && !$e("edtxt").value && !musicURL && !voiceURL && !camURL && !camLive && !subs.length && !$e("edfilt").value && !$e("edzoom").checked && !$e("edflash").checked && !$e("edfin").checked && !$e("edfout").checked) { $e("edsave").hidden = false; $e("edshare").hidden = false; $e("edmsg").textContent = "Non hai aggiunto niente: puoi salvare o condividere la clip così com'è."; return; }
+    if (!texts.some(function (o) { return o && o.t; }) && !$e("edtxt").value && !musicURL && !voiceURL && !camURL && !camLive && !subs.length && !$e("edfilt").value && !$e("edzoom").checked && !$e("edflash").checked && !$e("edfin").checked && !$e("edfout").checked && !(window.stsSuoniN && window.stsSuoniN())) { $e("edsave").hidden = false; $e("edshare").hidden = false; $e("edmsg").textContent = "Non hai aggiunto niente: puoi salvare o condividere la clip così com'è."; return; }
     $e("edmake").disabled = true; $e("edplay").disabled = true;
     loadVid(function () {
       run(true).then(function (b) {
