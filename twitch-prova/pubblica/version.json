@@ -1,7 +1,7 @@
 {
-  "version": "1.0",
-  "date": "30/11/2026",
-  "news": ["Prima versione di Save That Second."],
+  "version": "1.0.1",
+  "date": "01/12/2026",
+  "news": ["Ora puoi incollare anche l'indirizzo del canale YouTube (youtube.com/@nome).", "Tolto il pulsante «Trascinami nella chat», che non funzionava: per mandare il video su WhatsApp usa la graffetta 📎."],
   "minVersion": "1.0",
   "requiredReason": ""
 }

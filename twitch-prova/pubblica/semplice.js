@@ -288,13 +288,17 @@
     b.onclick = async function () {
       var raw = (g("ch").value || "").trim(), id = (typeof ytId !== "undefined" && ytId) || (typeof ytParse === "function" ? ytParse(raw) : null);
       if (!id && typeof platform !== "undefined" && platform === "twitch" && typeof ch !== "undefined" && ch && ch !== "YouTube") { twList(ch); return; }
-      if (!id) { show('<p>Per vedere le dirette precedenti collegati prima a un canale <b>Twitch</b> oppure incolla il link di una diretta o di un video <b>YouTube</b> e premi Collegati.</p>'); return; }
+      var cq = !id && window.stsYtChannelQ && (pick === "yt" || /youtube\.com/i.test(raw)) ? window.stsYtChannelQ(raw) : null;
+      if (!id && !cq) { show('<p>Per vedere le dirette precedenti collegati prima a un canale <b>Twitch</b> oppure incolla il link di una diretta o di un video <b>YouTube</b> e premi Collegati.</p>'); return; }
       show('<p>Cerco le ultime dirette del canale…</p>');
       try {
-        var oe = await (await fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + id))).json();
-        var au = oe.author_url || "", q = "";
-        var mh = au.match(/\/@([^/?]+)/), mc = au.match(/\/channel\/(UC[\w-]+)/);
-        if (mh) q = "handle=" + encodeURIComponent(decodeURIComponent(mh[1])); else if (mc) q = "id=" + mc[1]; else throw 0;
+        var oe = {}, q = cq;
+        if (!q) {
+          oe = await (await fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + id))).json();
+          var au = oe.author_url || "";
+          var mh = au.match(/\/@([^/?]+)/), mc = au.match(/\/channel\/(UC[\w-]+)/);
+          if (mh) q = "handle=" + encodeURIComponent(decodeURIComponent(mh[1])); else if (mc) q = "id=" + mc[1]; else throw 0;
+        }
         var reqs = []; for (var k = 0; k < 15; k++) reqs.push(fetch("https://decapi.me/youtube/latest_video?" + q + "&skip=" + k).then(function (r) { return r.text(); }).catch(function () { return ""; }));
         var rows = await Promise.all(reqs), seen = {}, items = [];
         rows.forEach(function (t) { var m = String(t).match(/^(.*) - https:\/\/youtu\.be\/([\w-]{11})\s*$/); if (m && !seen[m[2]]) { seen[m[2]] = 1; items.push({ t: m[1], id: m[2] }); } });
@@ -323,6 +327,58 @@
         }, 500);
       });
     }
+    // indirizzo del CANALE YouTube (youtube.com/@nome, /channel/UC…, /c/…, /user/… o solo il nome):
+    // cerco da solo la diretta in corso del canale e mi collego a quella
+    function tr(s) { try { return window.RivediLang ? RivediLang.t(s) : s; } catch (e) { return s; } }
+    function bigMsg(txt) {
+      var pl = g("pl"); if (!pl) return; var host = pl.parentElement, el = g("stsbig");
+      if (!txt) { if (el) el.remove(); return; }
+      if (!el) { el = document.createElement("div"); el.id = "stsbig"; el.style.cssText = "position:absolute;inset:0;z-index:6;background:#000;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:#fff;font:600 20px/1.4 system-ui,sans-serif"; host.appendChild(el); }
+      el.textContent = txt;
+    }
+    window.stsYtChannelQ = function (raw) {
+      raw = String(raw || "").trim(); var m;
+      if ((m = raw.match(/youtube\.com\/channel\/(UC[\w-]{20,})/i))) return "id=" + m[1];
+      if ((m = raw.match(/youtube\.com\/@([^/?#\s]+)/i))) return "handle=" + encodeURIComponent(decodeURIComponent(m[1]));
+      if ((m = raw.match(/youtube\.com\/(?:c|user)\/([^/?#\s]+)/i))) return "handle=" + encodeURIComponent(decodeURIComponent(m[1]));
+      if (/^UC[\w-]{20,}$/.test(raw)) return "id=" + raw;
+      if ((m = raw.match(/^@?([^\s/?#:]{3,})$/))) return "handle=" + encodeURIComponent(m[1]);
+      return null;
+    };
+    window.stsFindChannelLive = async function (q, raw) {
+      var tok = {}; window.stsChanTok = tok; var st = g("st");
+      function msg(t) { if (window.stsChanTok !== tok) return; st.textContent = t; bigMsg(t); }
+      // fermo la diretta di prima (video, audio e chat) mentre cerco quella nuova
+      try { if (typeof ws !== "undefined" && ws) { ws.onclose = null; ws.close(); ws = null; } } catch (e) {}
+      try { if (typeof closeReplay === "function") closeReplay(); } catch (e) {}
+      try { if (rp) { g("rp").innerHTML = ""; rp = null; } } catch (e) {}
+      try { if (player) { g("pl").innerHTML = ""; player = null; } } catch (e) {}
+      try { g("msgs").innerHTML = ""; } catch (e) {}
+      msg(tr("🔎 Cerco la diretta del canale…"));
+      try {
+        await new Promise(function (r) { loadYT(r); });
+        var reqs = []; for (var k = 0; k < 15; k++) reqs.push(fetch("https://decapi.me/youtube/latest_video?" + q + "&skip=" + k).then(function (r) { return r.text(); }).catch(function () { return ""; }));
+        var rows = await Promise.all(reqs), seen = {}, items = [];
+        rows.forEach(function (t) { var m = String(t).match(/^(.*) - https:\/\/youtu\.be\/([\w-]{11})\s*$/); if (m && !seen[m[2]]) { seen[m[2]] = 1; items.push({ t: m[1], id: m[2] }); } });
+        if (window.stsChanTok !== tok) return;
+        if (!items.length) { msg(tr("⚠️ Non trovo questo canale su YouTube. Controlla il nome oppure incolla il link della diretta.")); return; }
+        items.sort(function (a, b) { return (/live|diretta/i.test(b.t) ? 1 : 0) - (/live|diretta/i.test(a.t) ? 1 : 0); });
+        for (var i = 0; i < items.length; i += 4) {
+          var grp = items.slice(i, i + 4), r = await Promise.all(grp.map(function (it) { return probe(it.id); }));
+          if (window.stsChanTok !== tok) return;
+          var hit = grp[r.indexOf(true)];
+          if (hit) {
+            window.stsChanTok = null; bigMsg(null); window.stsWantPast = null;
+            g("ch").value = "https://www.youtube.com/watch?v=" + hit.id; connect();
+            g("ch").value = raw; try { localStorage.setItem("rivedi_ch", raw); } catch (e) {}
+            setTimeout(function () { g("st").textContent = tr("🔴 Collegato alla diretta del canale."); }, 300);
+            return;
+          }
+        }
+        msg(tr("📴 Questo canale adesso non è in diretta. Premi «📺 Dirette precedenti» per rivedere le ultime."));
+      } catch (e) { msg(tr("⚠️ Non riesco a cercare la diretta adesso. Controlla la connessione e premi di nuovo Collegati.")); }
+    };
+    window.stsStopChannelSearch = function () { window.stsChanTok = null; bigMsg(null); };
     setInterval(async function () {
       try {
         if (typeof platform === "undefined" || platform !== "yt" || !vod || !vod.past || !ytId || checked === ytId) return;
@@ -358,9 +414,11 @@
         if (typeof platform === "undefined" || platform !== "yt" || !player || !ytId) { if (hushId) { hushId = null; coverOn(false); } return; }
         var known = vod && vod.id === ytId;
         var ok = known && (!vod.past || window.stsLiveDone === ytId);
+        var err = player.err; if (!err) try { var vdx = player.ready && player.p.getVideoData(); err = vdx && vdx.errorCode; } catch (e) {}
         if (!ok) {
           if (hushId !== ytId) hushId = ytId;
           coverOn(true); if (!player.getMuted()) player.setMuted(true);
+          if (err && cover) { var em = tr("⚠️ YouTube non fa vedere questo video: la diretta è finita oppure il video è bloccato. Scrivi l'indirizzo del canale o incolla il link della diretta di adesso."); if (cover.textContent !== em) { cover.style.padding = "24px"; cover.style.textAlign = "center"; cover.textContent = em; g("st").textContent = em; } }
         } else if (hushId) {
           hushId = null; coverOn(false); player.setMuted(false); try { if (typeof muteLabel === "function") muteLabel(); } catch (e) {}
         }
@@ -396,7 +454,7 @@
   document.addEventListener("click", function (e) { if (e.target && e.target.closest && e.target.closest("#edplay,#edmake")) stsShowEditor(); if (e.target && e.target.closest && e.target.closest("#edmake,#edcamgo")) window._stsMade = true; }, true);
 
   // ── Aggiornamenti: il cliente decide (tranne quando senza aggiornare l'app non funziona più) ──
-  var APP_VERSION = "1.0";
+  var APP_VERSION = "1.0.1";
   function vnum(v) { return String(v || "0").split(".").map(function (x) { return +x || 0; }); }
   function vcmp(a, b) { a = vnum(a); b = vnum(b); for (var i = 0; i < Math.max(a.length, b.length); i++) { var d = (a[i] || 0) - (b[i] || 0); if (d) return d > 0 ? 1 : -1; } return 0; }
   // copia nel computer: sempre accesa sul sito vero; sul computer di prova solo con ?prova-agg

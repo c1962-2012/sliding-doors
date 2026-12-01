@@ -331,8 +331,6 @@ body.yt #open,body.yt #pan{display:none!important}
 <button id="sharebtn" class="recb" hidden>📤 Salva e condividi</button>
 <span id="pcshare" hidden style="flex-basis:100%;display:flex;gap:6px;align-items:center;flex-wrap:wrap">
 <a id="wabtn" href="whatsapp://" style="background:#25d366;color:#fff;text-decoration:none;border-radius:5px;padding:6px 9px;font-weight:600">🟢 Apri WhatsApp</a>
-<span id="dragclip" draggable="true" style="cursor:grab;background:var(--card2);border:1px dashed var(--acc2);border-radius:5px;padding:6px 9px">🎬 Trascinami nella chat</span>
-<span class="ri">computer: apri WhatsApp, entra nella chat e trascinaci il video</span>
 </span>
 <button id="bigbtn">⛶ Ingrandisci</button>
 <span id="rectime" class="ri"></span>
@@ -391,6 +389,8 @@ $("pfTw").onclick=()=>setPick("twitch",true);$("pfYt").onclick=()=>setPick("yt",
 function connect(){
  if(document.body.classList.contains("locked"))return;
  const raw=$("ch").value.trim();ytId=ytParse(raw);
+ if(window.stsStopChannelSearch)stsStopChannelSearch();
+ if(!ytId&&window.stsYtChannelQ&&(pick==="yt"||/youtube\.com|youtu\.be/i.test(raw))){const cq=stsYtChannelQ(raw);if(cq){if(pick!=="yt")setPick("yt",false);return stsFindChannelLive(cq,raw)}}
  if(ytId&&pick!=="yt")setPick("yt",false);
  if(!ytId&&pick==="yt"){$("st").textContent=raw?"Questo non è un link di YouTube: copia il link dalla barra degli indirizzi di YouTube.":"Incolla prima il link di YouTube.";return}platform=ytId?"yt":"twitch";LAG=ytId?8:90;
  if(ytId)return connectYT(raw);
@@ -460,7 +460,8 @@ function YTP(elId,o){
  const el=document.getElementById(elId);el.innerHTML="";const inner=document.createElement("div");el.appendChild(inner);
  self.p=new YT.Player(inner,{width:"100%",height:"100%",videoId:o.videoId,playerVars:Object.assign({autoplay:o.autoplay?1:0,playsinline:1,rel:0,modestbranding:1,cc_load_policy:0,iv_load_policy:3},o.start>0?{start:Math.floor(o.start)}:{}),
   events:{onReady:()=>{self.ready=true;try{if(o.muted)self.p.mute();else self.p.unMute();if(o.autoplay)self.p.playVideo()}catch(e){}const q=self.q;self.q=[];q.forEach(f=>f());self.fire("ready")},
-   onStateChange:e=>{if(e.data===1){try{self.p.unloadModule("captions");self.p.unloadModule("cc")}catch(x){}self.fire("play");self.fire("playing")}else if(e.data===2)self.fire("pause");else if(e.data===0)self.fire("ended")}}});
+   onStateChange:e=>{if(e.data===1){try{self.p.unloadModule("captions");self.p.unloadModule("cc")}catch(x){}self.fire("play");self.fire("playing")}else if(e.data===2)self.fire("pause");else if(e.data===0)self.fire("ended")},
+   onError:e=>{self.err=e.data||"errore";self.fire("error")}}});
 }
 YTP.prototype={
  call(f){if(this.ready)try{f()}catch(e){}else this.q.push(f)},
@@ -830,13 +831,6 @@ let pinAt=null,pinT0=0;
 setInterval(()=>{if(pinAt==null||!rp||mode!=="vod")return;let ct=0;try{ct=vod.t0+rp.getCurrentTime()*1000}catch(e){return}
  if(Math.abs(ct-pinAt)<1500){try{rp.pause();$("pp").textContent="▶ Riprendi"}catch(e){}pinAt=null}else if(Date.now()-pinT0>6000)pinAt=null},150);
 $("savebtn").onclick=saveRec;
-$("dragclip").addEventListener("dragstart",e=>{
- if(!recBlob){e.preventDefault();return}
- const name=recName(),type=name.endsWith(".mp4")?"video/mp4":"video/webm",file=new File([recBlob],name,{type});
- try{e.dataTransfer.items.add(file)}catch(x){}
- try{e.dataTransfer.setData("DownloadURL",type+":"+name+":"+URL.createObjectURL(file))}catch(x){}
- e.dataTransfer.effectAllowed="copy";dlog({ev:"drag",n:e.dataTransfer.items.length});
-});
 $("sharebtn").onclick=async()=>{if(!recBlob)return;if(shareReady)return shareRec();if(await saveRec())shareRec()};
 $("bigbtn").onclick=()=>{const b=$("rbox").classList.toggle("big");$("bigbtn").textContent=b?"⛶ Rimpicciolisci":"⛶ Ingrandisci"};
 setInterval(()=>{if(rec&&rec.state==="recording"){const t="● REC "+fmt((Date.now()-recStart)/1000);recMsg(t);$("recbart").textContent=t}},500);
@@ -1035,6 +1029,6 @@ setInterval(async()=>{if(!tok||!cidv||!uid)return;try{const st=(await helix("str
 <script src="lingue-motore.js?v=20261130"></script>
 <script src="editor.js?v=49"></script>
 <script src="unisci.js?v=2"></script>
-<script src="semplice.js?v=48"></script>
+<script src="semplice.js?v=50"></script>
 </body>
 </html>
