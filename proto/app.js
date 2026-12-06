@@ -78,7 +78,7 @@ function bigMatch(h, a){
   const top = table(withScores(false)).slice(0,6).map(r => r.team);
   return top.includes(h) && top.includes(a) ? "Big match" : null;
 }
-let listMode = "played";
+let listMode = "next";   // si apre sulle partite in programma
 const MESI_LUNGHI = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 function fmtMonth(k){ const [y,m] = k.split("-"); return `${MESI_LUNGHI[m-1]} ${y}` }
 function score(i){ return overrides[i] || [matches()[i][4], matches()[i][5]] }
@@ -392,7 +392,7 @@ function setSeason(s){
   $("fRound").innerHTML = hasRounds()
     ? `<option value="">Tutte le giornate</option>` + [...new Set(matches().map(m=>m[6]))].sort((a,b)=>b-a).map(r=>`<option value="${r}">${r}ª giornata</option>`).join("")
     : `<option value="">Tutti i mesi</option>` + [...new Set(matches().map(m=>m[0]))].reverse().map(k=>`<option value="${k}">${fmtMonth(k)}</option>`).join("");
-  listMode = "played";
+  listMode = "next";
   $("listSub").textContent = unplayed()
     ? `${matches().length - unplayed()} partite giocate e ${unplayed()} da giocare. Cambia un risultato, oppure metti il tuo pronostico con 1 X 2 o le frecce.`
     : `Tutte le ${matches().length} partite, ${nTeams()} squadre. Usa 1 X 2 o le frecce per cambiare il punteggio.`;
