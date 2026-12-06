@@ -129,7 +129,7 @@ tr.rel td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
 .edit button{border:0;background:none;color:var(--accent);font-size:12px;padding:2px 4px}
 footer{color:var(--muted);font-size:12px}
 .view{display:grid;gap:24px}
-.tabs{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:6px;border-radius:16px;background:rgba(10,18,34,.7);border:1px solid var(--line);box-shadow:var(--glow);scrollbar-width:none}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;padding:6px;border-radius:16px;background:rgba(10,18,34,.7);border:1px solid var(--line);box-shadow:var(--glow);scrollbar-width:none}
 .tabs button{flex:0 0 auto;background:none;border:0;border-radius:11px;padding:10px 16px;font-family:var(--f-display);font-weight:800;font-size:19px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);transition:color .15s ease, background .15s ease}
 .tabs button:hover{color:var(--ink)}
 .tabs button[aria-pressed="true"]{color:#fff;background:linear-gradient(180deg,rgba(255,77,109,.95),rgba(214,36,72,.95));box-shadow:0 10px 24px -10px rgba(255,77,109,.9), 0 0 0 1px rgba(255,255,255,.12) inset}
@@ -229,3 +229,45 @@ a.yt:hover{filter:brightness(1.15)}
 .owner-stats{display:inline-block;margin-top:10px;padding:6px 14px;border-radius:999px;border:1px solid var(--line-hi);color:var(--muted);text-decoration:none;font-size:12px}.owner-stats:hover{color:var(--ink);border-color:var(--gold)}
 
 .brand-logo{float:left;width:72px;height:72px;border-radius:18px;margin:2px 14px 6px 0;box-shadow:0 4px 18px rgba(0,0,0,.5)}
+
+/* Telefono: nella schedina i nomi delle squadre si leggono interi, 1 X 2 va sotto */
+@media (max-width:600px){
+  .match{grid-template-columns:minmax(0,1fr);padding:10px 10px}
+  .teams{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;font-size:15px}
+  .teams .h,.teams .a{white-space:normal;overflow:visible;text-overflow:clip;word-break:break-word;line-height:1.15;font-weight:600}
+  .x12{justify-content:center}
+  .x12 button{width:44px;height:32px}
+  .minfo{flex-wrap:wrap;gap:4px 10px}
+  body{padding-bottom:120px}
+  html,body{overflow-x:hidden}
+}
+
+/* Telefono (dritto o girato): i pulsanti delle altre app non coprono più le partite, stanno in fondo alla pagina */
+@media (max-width:900px),(max-height:500px),(hover:none) and (pointer:coarse){
+  #sdCalcio,#sdTornaSts{position:static!important;margin:12px auto 0!important;width:max-content}
+  body{padding-bottom:40px}
+}
+/* Telefono girato: la barra LIVE in alto è più bassa, così resta spazio per le partite */
+@media (max-height:500px){
+  #liveBar.on{position:absolute!important;padding:3px 10px!important;font-size:13px!important;gap:2px 10px!important}
+  #sdCopy{font-size:10px!important;padding:2px 10px!important;bottom:2px!important}
+}
+/* Telefono: i riquadri restano larghi quanto lo schermo (prima la pagina scappava di lato) */
+@media (max-width:900px){
+  .col{grid-template-columns:minmax(0,1fr)}
+  .col>.panel{min-width:0}
+}
+/* Save That Second funziona solo sul PC: su telefono e tablet il suo pulsante non compare */
+@media (hover:none) and (pointer:coarse){
+  #sdTornaSts{display:none!important}
+}
+/* Telefono e tablet: tutte le schede su una riga sola, come sul PC (le scritte si rimpiccioliscono per starci) */
+@media (max-width:1100px){
+  .tabs{flex-wrap:nowrap;gap:4px;padding:5px}
+  .tabs button{flex:1 1 auto;padding:8px 6px;font-size:clamp(10px,1.9vw,19px);letter-spacing:0;white-space:nowrap}
+}
+/* Telefono dritto: nomi corti delle schede, così stanno tutte su una riga */
+@media (max-width:600px){
+  .tabs button{font-size:0;padding:7px 4px}
+  .tabs button::after{content:attr(data-short);font-size:12.5px}
+}

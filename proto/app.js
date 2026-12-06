@@ -341,38 +341,44 @@ function renderChart(){
   const real = pointsSeries(withScores(false)), alt = pointsSeries(withScores(true));
   // l'asse delle giornate copre sempre il campionato intero (38 giornate con 20 squadre);
   // l'asse dei punti arriva al tetto: il massimo che le squadre scelte possono ancora fare vincendo tutte le partite che restano
-  const W=800,H=900,L=34,R=150,T=18,B=34, giornate = nRounds(), last = giornate-1;
+  // telefono: il grafico si rimpicciolisce molto, quindi scritte e linee più grandi e meno numeri sugli assi
+  const wrapW = ($("chart").parentElement || {}).clientWidth || 800, small = wrapW < 1000;
+  // telefono girato: lo schermo è basso, il grafico diventa largo e basso così si vede tutto senza scorrere
+  const girato = small && innerHeight < 500 && innerWidth > innerHeight;
+  const zk = girato ? 1.1 : small ? Math.min(3, Math.max(1.4, 800 / wrapW * 0.95)) : 1;
+  const W=800,H=girato ? Math.max(300, Math.round(W * (innerHeight - 30) / wrapW)) : 900,L=small?(girato?50:78):34,R=small?(girato?150:200):150,T=small?(girato?22:40):18,B=small?(girato?44:70):34, giornate = nRounds(), last = giornate-1;
+  $("chart").setAttribute("viewBox", `0 0 ${W} ${H}`);
   const end = s => s && s.length ? s[s.length-1] : 0;
   // la scala dei punti sale fino al massimo possibile a fine campionato: 38 giornate × 3 = 114 punti
   const yMax = giornate*3, passo = 2;
   const x = k => L + (k/last)*(W-L-R), y = v => T + (1 - v/yMax)*(H-T-B);
   let s = "";
   // griglia dei punti: una riga per ogni punto, il numero su ogni riga (o ogni 2 se i punti sono tanti)
-  for (let v=0; v<=yMax; v++) s += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="${v%10?0.4:1.1}" opacity="${v%10?.3:1}"/>` + (v%passo && v!==yMax ? "" : `<text x="${L-6}" y="${y(v)+4}" text-anchor="end" style="font-size:${v%10?10:13}px;${v%10?"opacity:.75":"font-weight:800"}">${v}</text>`);
+  for (let v=0; v<=yMax; v++) s += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="${v%10?0.4:1.1*zk}" opacity="${v%10?.3:1}"/>` + ((small ? (v%10 || v===yMax) : (v%passo && v!==yMax)) ? "" : `<text x="${L-6}" y="${y(v)+4}" text-anchor="end" style="font-size:${(v%10?10:13)*zk}px;${v%10?"opacity:.75":"font-weight:800"}">${v}</text>`);
   // tutte le giornate: una tacca ciascuna, il numero su tutte (in evidenza ogni 5)
   for (let k=0; k<=last; k++){
     const g = k+1, forte = g===1 || g%5===0 || g===giornate;
     s += `<line x1="${x(k)}" x2="${x(k)}" y1="${H-B}" y2="${H-B+(forte?6:3)}" stroke="var(--muted)" stroke-width="1"/>`;
-    s += `<text x="${x(k)}" y="${H-B+18}" text-anchor="middle" style="font-size:${forte?11:8.5}px;${forte?"font-weight:700":"opacity:.75"}">${g}</text>`;
+    if (!small || forte) s += `<text x="${x(k)}" y="${H-B+18*zk}" text-anchor="middle" style="font-size:${(forte?11:8.5)*zk}px;${forte?"font-weight:700":"opacity:.75"}">${g}</text>`;
   }
-  s += `<text x="${(L+W-R)/2}" y="${H-2}" text-anchor="middle" style="font-size:10px;opacity:.7">giornata</text>`;
+  s += `<text x="${(L+W-R)/2}" y="${H-2}" text-anchor="middle" style="font-size:${10*zk}px;opacity:.7">giornata</text>`;
   // dove siamo arrivati: linea verticale sull'ultima giornata giocata
   const giocate = Math.max(0, ...chartTeams.map(t => (real[t]||[]).length));
-  if (giocate && giocate < giornate) s += `<line x1="${x(giocate-1)}" x2="${x(giocate-1)}" y1="${T}" y2="${H-B}" stroke="#ff3b4e" stroke-width="1.5" stroke-dasharray="3 3" opacity=".9"/><text x="${x(giocate-1)+4}" y="${T+10}" style="fill:#ff3b4e;font-size:12px;font-weight:700">${giocate}ª giornata</text>`;
+  if (giocate && giocate < giornate) s += `<line x1="${x(giocate-1)}" x2="${x(giocate-1)}" y1="${T}" y2="${H-B}" stroke="#ff3b4e" stroke-width="1.5" stroke-dasharray="3 3" opacity=".9"/><text x="${x(giocate-1)+4}" y="${small && !girato ? T+45 : T+12}" style="fill:#ff3b4e;font-size:${12*zk}px;font-weight:700">${giocate}ª giornata</text>`;
   const path = arr => (arr||[]).map((v,k) => `${k?"L":"M"}${x(k).toFixed(1)},${y(v).toFixed(1)}`).join("");
   chartTeams.forEach(t => {
     const c = teamColor(t), n = (alt[t]||[]).length;
-    s += `<path d="${path(real[t])}" fill="none" stroke="${c}" stroke-width="1.5" stroke-dasharray="4 3" opacity=".55"/>`;
-    s += `<path d="${path(alt[t])}" fill="none" stroke="${c}" stroke-width="2.6" stroke-linejoin="round"/>`;
+    s += `<path d="${path(real[t])}" fill="none" stroke="${c}" stroke-width="${1.5*zk}" stroke-dasharray="4 3" opacity=".55"/>`;
+    s += `<path d="${path(alt[t])}" fill="none" stroke="${c}" stroke-width="${2.6*zk}" stroke-linejoin="round"/>`;
   });
   // etichette senza sovrapposizioni: punti di oggi dopo l'ultimo punto della linea, tetto in fondo al grafico
-  const spazia = ls => { ls.sort((a,b)=>a.yy-b.yy); for (let i=1;i<ls.length;i++) if (ls[i].yy - ls[i-1].yy < 14) ls[i].yy = ls[i-1].yy + 14; return ls };
+  const spazia = ls => { ls.sort((a,b)=>a.yy-b.yy); for (let i=1;i<ls.length;i++) if (ls[i].yy - ls[i-1].yy < 14*zk) ls[i].yy = ls[i-1].yy + 14*zk; return ls };
   spazia(chartTeams.map(t => { const k = Math.max(0, (alt[t]||[]).length-1); return { t, k, v:end(alt[t]), yy:y(end(alt[t])) } })).forEach(l => {
-    s += `<circle cx="${x(l.k)}" cy="${y(l.v)}" r="3.5" fill="${teamColor(l.t)}"/>`;
-    s += `<text x="${x(l.k)+8}" y="${l.yy+4}" style="fill:${teamColor(l.t)};font-weight:700">${l.t} ${l.v}</text>`;
+    s += `<circle cx="${x(l.k)}" cy="${y(l.v)}" r="${3.5*zk}" fill="${teamColor(l.t)}"/>`;
+    s += `<text x="${x(l.k)+8}" y="${l.yy+4}" style="fill:${teamColor(l.t)};font-weight:700;font-size:${12*zk}px">${l.t} ${l.v}</text>`;
   });
   // tetto: i punti che ogni squadra può ancora raggiungere vincendo tutte le partite che restano (riquadro in alto a destra)
-  s += `<line x1="${L}" x2="${W-R}" y1="${y(yMax)}" y2="${y(yMax)}" stroke="var(--gold)" stroke-width="1.2" stroke-dasharray="6 4"/><text x="${W-R+8}" y="${y(yMax)+4}" style="fill:var(--gold);font-size:12px;font-weight:700">tetto ${yMax} punti</text>`;
+  s += `<line x1="${L}" x2="${W-R}" y1="${y(yMax)}" y2="${y(yMax)}" stroke="var(--gold)" stroke-width="1.2" stroke-dasharray="6 4"/><text x="${small ? W-R : W-R+8}" y="${small ? y(yMax)-8 : y(yMax)+4}" text-anchor="${small ? "end" : "start"}" style="fill:var(--gold);font-size:${12*zk}px;font-weight:700">tetto ${yMax} punti</text>`;
   $("chart").innerHTML = s;
 
   const final = table(withScores(true));
@@ -381,6 +387,9 @@ function renderChart(){
     return `<button class="chip" data-team="${t}" aria-pressed="${on}"><i style="background:${on?teamColor(t):"var(--line)"}"></i>${t}</button>`;
   }).join("");
 }
+
+// girando il telefono il grafico si ridisegna per la nuova larghezza
+addEventListener("resize", () => { clearTimeout(window.__rifaiGrafico); window.__rifaiGrafico = setTimeout(() => { try { renderChart() } catch (e) {} }, 250) });
 
 function setSeason(s){
   season = s;
@@ -2124,6 +2133,25 @@ document.addEventListener("click", e => {
     var p = document.createElement("p"); p.id = "sdCopy"; p.translate = false;
     p.textContent = "© " + new Date().getFullYear() + " ciuffa62 · Sliding Doors · Tutti i diritti riservati";
     var add = function () { document.head.appendChild(st); document.body.appendChild(p); };
+    document.body ? add() : document.addEventListener("DOMContentLoaded", add);
+  } catch (e) {}
+})();
+
+// Telefono tenuto dritto: avviso in alto che invita a girarlo per vedere tutto meglio.
+// Sparisce da solo appena il telefono è girato; con la ✕ si chiude.
+(function () {
+  try {
+    var st = document.createElement("style");
+    st.textContent = "#sdGira{display:none}" +
+      "@media (max-width:600px) and (orientation:portrait){#sdGira{display:flex;align-items:center;gap:10px;margin:10px 12px 0;padding:10px 12px;border-radius:12px;background:#ffd84d;color:#111;font:700 14px system-ui,Segoe UI,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.4)}}" +
+      "#sdGira .ic{font-size:24px;line-height:1;display:inline-block;animation:sdGiraR 2.4s ease-in-out infinite}" +
+      "@keyframes sdGiraR{0%,35%{transform:rotate(0)}55%,90%{transform:rotate(-90deg)}100%{transform:rotate(0)}}" +
+      "#sdGira span.t{flex:1}#sdGira button{background:none;border:0;color:#111;font-size:18px;font-weight:800;padding:0 4px;cursor:pointer}" +
+      "#sdGira.via{display:none!important}";
+    var d = document.createElement("div"); d.id = "sdGira"; d.setAttribute("role", "note");
+    d.innerHTML = '<span class="ic">📱</span><span class="t">Gira il telefono in orizzontale per vedere tutta la app</span><button type="button" aria-label="Chiudi avviso">✕</button>';
+    d.querySelector("button").addEventListener("click", function () { d.classList.add("via") });
+    var add = function () { document.head.appendChild(st); var c = document.querySelector("header") || document.body.firstElementChild; c && c.parentNode ? c.parentNode.insertBefore(d, c) : document.body.prepend(d); };
     document.body ? add() : document.addEventListener("DOMContentLoaded", add);
   } catch (e) {}
 })();
