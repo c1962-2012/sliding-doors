@@ -99,18 +99,19 @@
     RIVEDI_LANGS.forEach(function (l) {
       var b = document.createElement("button");
       b.dataset.l = l[0]; b.innerHTML = '<span class="flag">' + l[1] + "</span>" + l[2];
-      b.addEventListener("click", function () { chosen = l[0]; setLang(chosen); paint(); });
+      b.addEventListener("click", function () { chosen = l[0]; store("rivedi_lang_scelta", "1"); setLang(chosen); paint(); });
       list.appendChild(b);
     });
-    ov.querySelector(".langpick-ok").addEventListener("click", function () { setLang(chosen); ov.remove(); });
+    ov.querySelector(".langpick-ok").addEventListener("click", function () { store("rivedi_lang_scelta", "1"); setLang(chosen); ov.remove(); });
     ov.addEventListener("click", function (e) { if (e.target === ov) { setLang(chosen); ov.remove(); } });
     document.body.appendChild(ov);
     paint();
   }
 
   // prima apertura: scelta della lingua, con quella del computer già selezionata
+  // Si usa sempre la lingua del computer; una lingua diversa resta solo se l'utente l'ha scelta lui dal menu.
   var saved = store("rivedi_lang");
-  if (saved && codes.indexOf(saved) >= 0) { setLang(saved); return; }
+  if (store("rivedi_lang_scelta") === "1" && saved && codes.indexOf(saved) >= 0) { setLang(saved); return; }
   var guess = (navigator.language || "en").slice(0, 2).toLowerCase(); // lingua del computer
   if (codes.indexOf(guess) < 0) guess = "en";
   setLang(guess);

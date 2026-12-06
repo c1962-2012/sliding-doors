@@ -19,6 +19,7 @@
     "#ststip{color:#adadb8;font-size:14px}",
     "#stssd{position:fixed;left:12px;bottom:12px;z-index:10045;display:flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border-radius:20px;background:#1f1f23;border:1px solid #3a3a44;color:#efeff1;font:600 13px system-ui,Segoe UI,sans-serif;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.5);opacity:.9}",
     "#stssd:hover{opacity:1;border-color:#9147ff}body.recording #stssd{display:none}",
+    "#stscl{position:fixed;left:12px;bottom:56px;z-index:10045;display:flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border-radius:20px;background:#1f1f23;border:1px solid #3a3a44;color:#efeff1;font:600 13px system-ui,Segoe UI,sans-serif;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.5);opacity:.9}#stscl:hover{opacity:1;border-color:#147653}body.recording #stscl{display:none}#stscl img{width:30px;height:30px;border-radius:50%;flex:none}",
     "@keyframes stsblink{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(245,197,24,.0)}50%{opacity:.35;box-shadow:0 0 12px 4px rgba(245,197,24,.8)}}#stssd .sdic{animation:stsblink 1.4s ease-in-out infinite}",
     "#stsF .stsfl{font-size:15px;font-weight:700;color:#fff}#stsp .stsfb{font-size:16px;font-weight:700;padding:10px 16px;border-radius:10px;border:2px solid #3a3a44;background:#26262c;color:#efeff1;cursor:pointer}#stsp .stsfb.on{border-color:#f5c518;background:#3a2f0a;color:#f5c518}#stsfh{color:#adadb8;font-size:13px;margin-top:-4px}",
     ".rbox.stsres #stsF,.rbox.stsres #stsfh{display:none!important}body.recording #stsF,body.recording #stsfh{display:none!important}",
@@ -571,6 +572,19 @@
     a.addEventListener("click", function () { try { if (window.goatcounter && goatcounter.count) goatcounter.count({ path: "sts-link-sliding-doors", title: "Clic Sliding Doors", event: true }); } catch (e) {} });
     document.addEventListener("fullscreenchange", function () { (document.fullscreenElement || document.body).appendChild(a); });
   })();
+  // Arrivati da Cronagol (?da=calcio&torna=indirizzo): il pulsante "Cronagol" riporta a quella scheda (vale solo in questa scheda)
+  (function () {
+    var ok = function (u) { return /^https:\/\/c1962-2012\.github\.io\/|^http:\/\/localhost(:\d+)?\//.test(u || ""); };
+    try { var q = new URLSearchParams(location.search); if (q.get("da") === "calcio" && ok(q.get("torna"))) sessionStorage.setItem("sts-da-calcio", q.get("torna")); } catch (e) {}
+  })();
+  // ⚽ Cronagol: collegamento sempre visibile, sopra quello di Sliding Doors
+  (function () {
+    var a = document.createElement("a"); a.id = "stscl"; a.href = "https://c1962-2012.github.io/cronagol/?da=sts&torna=" + encodeURIComponent(location.origin + location.pathname); a.addEventListener("mousedown", function () { if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) a.href = "http://localhost:5180/cronagol/?da=sts&torna=" + encodeURIComponent(location.origin + location.pathname); }); a.target = "_blank"; a.rel = "noopener"; a.translate = false; a.innerHTML = '<img src="calcio-live-icona.png" alt="">Cronagol'; a.title = "Apri Cronagol";
+    document.body.appendChild(a);
+    a.addEventListener("click", function () { try { if (window.goatcounter && goatcounter.count) goatcounter.count({ path: "sts-link-calcio-live", title: "Clic Cronagol", event: true }); } catch (e) {} });
+    a.addEventListener("click", function (e) { var t = ""; try { t = sessionStorage.getItem("sts-da-calcio") || ""; } catch (x) {} if (!t) return; e.preventDefault(); try { window.close(); } catch (x) {} setTimeout(function () { if (!window.closed) location.href = t; }, 300); });
+    document.addEventListener("fullscreenchange", function () { (document.fullscreenElement || document.body).appendChild(a); });
+  })();
   // la scritta di attesa nel riquadro della chat (il traduttore salta la chat apposta)
   setInterval(function () {
     try {
@@ -651,4 +665,19 @@
     document.getElementById("stswgo").onclick = function () { chiudi(); try { var c = document.getElementById("ch"); if (c) c.focus(); } catch (e) {} };
     document.getElementById("stswpro").onclick = function () { chiudi(); document.getElementById("promodal").hidden = false; };
   }
+})();
+
+// Copyright sempre visibile in fondo alla pagina (come in tutte le app di ciuffa62), nella lingua dell'app.
+(function () {
+  try {
+    var T = { it: "Tutti i diritti riservati", en: "All rights reserved", es: "Todos los derechos reservados", pt: "Todos os direitos reservados", de: "Alle Rechte vorbehalten", fr: "Tous droits réservés", tr: "Tüm hakları saklıdır", pl: "Wszelkie prawa zastrzeżone" };
+    var lang = (localStorage.getItem("rivedi_lang") || navigator.language || "it").slice(0, 2);
+    var st = document.createElement("style");
+    st.textContent = "#stsCopy{position:fixed;left:50%;transform:translateX(-50%);bottom:6px;z-index:10044;margin:0;padding:4px 14px;border-radius:14px;background:rgba(7,22,64,.88);color:#fff;font:700 12px system-ui,Segoe UI,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.35)}body.recording #stsCopy{display:none}@media(max-width:720px){#stsCopy{font-size:10px;padding:3px 10px;bottom:2px}}";
+    var p = document.createElement("p"); p.id = "stsCopy"; p.translate = false;
+    var write = function () { var l = (localStorage.getItem("rivedi_lang") || lang).slice(0, 2); p.textContent = "© " + new Date().getFullYear() + " ciuffa62 · Save That Second · " + (T[l] || T.en); };
+    write(); setInterval(write, 3000);
+    var add = function () { document.head.appendChild(st); document.body.appendChild(p); };
+    document.body ? add() : document.addEventListener("DOMContentLoaded", add);
+  } catch (e) {}
 })();
