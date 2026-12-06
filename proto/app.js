@@ -2110,3 +2110,15 @@ document.addEventListener("click", e => {
   const metti = () => document.body && document.body.appendChild(b);
   if (document.body) metti(); else document.addEventListener("DOMContentLoaded", metti);
 })();
+
+// Copyright sempre visibile in fondo alla pagina (come in tutte le app di ciuffa62).
+(function () {
+  try {
+    var st = document.createElement("style");
+    st.textContent = "#sdCopy{position:fixed;left:50%;transform:translateX(-50%);bottom:6px;z-index:8999;margin:0;padding:4px 14px;border-radius:14px;background:rgba(7,22,64,.88);color:#fff;font:700 12px system-ui,Segoe UI,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.35)}@media(max-width:720px){#sdCopy{font-size:10px;padding:3px 10px;bottom:2px}}";
+    var p = document.createElement("p"); p.id = "sdCopy"; p.translate = false;
+    p.textContent = "© " + new Date().getFullYear() + " ciuffa62 · Sliding Doors · Tutti i diritti riservati";
+    var add = function () { document.head.appendChild(st); document.body.appendChild(p); };
+    document.body ? add() : document.addEventListener("DOMContentLoaded", add);
+  } catch (e) {}
+})();
