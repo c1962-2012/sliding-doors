@@ -291,8 +291,8 @@ function ytLinks(h, a, gh, ga, data, stagione = season){
   const v = (window.VIDEO_A || {})[`${stagione}|${h}|${a}`] || [], url = id => "https://www.youtube.com/watch?v=" + id;
   // v = [highlights, intervista della squadra di casa, intervista della squadra ospite]
   return (v[0] ? `<a class="yt" href="${v[0]}" target="_blank" rel="noopener">${/sky.it/.test(v[0]) ? "▶ Highlights Sky" : "▶ Highlights"}</a>` : "") +
-    (v[1] ? `<a class="yt int" href="${url(v[1])}" target="_blank" rel="noopener" title="Intervista ${h}">🎙 ${h}</a>` : "") +
-    (v[2] ? `<a class="yt int" href="${url(v[2])}" target="_blank" rel="noopener" title="Intervista ${a}">🎙 ${a}</a>` : "");
+    (v[1] ? `<a class="yt int" href="${url(v[1])}" target="_blank" rel="noopener" title="Intervista post partita ${h}">🎙 Intervista post partita ${h}</a>` : "") +
+    (v[2] ? `<a class="yt int" href="${url(v[2])}" target="_blank" rel="noopener" title="Intervista post partita ${a}">🎙 Intervista post partita ${a}</a>` : "");
 }
 // partite di coppa già giocate dalle squadre di Serie A in questa stagione, con i loro video (video-a.js)
 function videoCoppa(p){
