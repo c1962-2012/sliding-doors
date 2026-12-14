@@ -83,13 +83,22 @@ function scegliHighlights(lista, h, a, gh, ga, gp, tag) {
   const peso = v => ufficiale(v.c, h) || ufficiale(v.c, a) || CANALI_ITALIANI.test(v.c) ? 0 : v.c === "Serie A" && italiano(v) ? 1 : italiano(v) ? 2 : 9;
   return ok.filter(v => peso(v) < 9).sort((x, y) => peso(x) - peso(y))[0] || null;
 }
+// interviste solo dal canale di una delle due squadre, da TV o da canali di conferenze: niente canali di tifosi
+const FONTI = /^(zona conferenza|football ?& ?magia|calciomagia|calcio press|calcio zona|dazn( italia)?|sky sport( italia)?|sportmediaset|rai sport|sportitalia)$/i;
+// video controllati a mano: quelli da scartare e quelli da assegnare
+const CORREZIONI = (() => { try { return JSON.parse(fs.readFileSync(path.join(root, "data-src", "video-correzioni.json"), "utf8").replace(/^\uFEFF/, "")) } catch { return {} } })();
+const SCARTATI = new Set(CORREZIONI.scartati || []);
+function correggi(cache) {
+  for (const [k, c] of Object.entries(cache)) if (!k.startsWith("_")) for (const x of ["intH", "intA", "int"]) if (c[x] && SCARTATI.has(c[x])) { delete c[x]; delete c[x + "T"]; delete c.provata }   // si ricerca quella giusta
+  for (const [k, v] of Object.entries(CORREZIONI.assegnati || {})) if (cache[k]) Object.assign(cache[k], v);
+}
 function candidatiIntervista(lista, h, a, gh, ga, gp, tag) {
   // solo interviste del DOPO partita: niente conferenze della vigilia; se il titolo non dice "post"/"dopo" deve essere uscito dal giorno della partita in poi
   const PRIMA = /pensiamo|prima d|vigilia|pre[\s-]?(partita|match|gara)|verso |presentazion|matchday press|anteprima/i, DOPO = /post|dopo|after|intervista|commento|reazion|parla/i;
   // niente dirette dei tifosi, podcast, analisi o notizie: solo interviste e conferenze stampa
   const NO = /podcast|\blive\b|watchalong|impazzisce|dimett|mercato|analisi|pagelle|tifosi|tifosiamo|reaction|reazione|moviola|news/i;
   const ok = lista.filter(v => /intervist|conferenza|press conference|rueda de prensa|parole d|post[\s-]?partita|dichiaraz|commento di|mister|allenatore/i.test(v.t) && !/highlight/i.test(v.t) && !PRIMA.test(v.t) && !NO.test(v.t) && !NO.test(v.c)
-    && (DOPO.test(v.t) || gp <= 6 && (giorniFa(v.p) ?? 999) <= gp) && adatto(v, h, a, gh, ga, gp, tag));
+    && !SCARTATI.has(v.id) && (ufficiale(v.c, h) || ufficiale(v.c, a) || FONTI.test(v.c.trim())) && (DOPO.test(v.t) || gp <= 6 && (giorniFa(v.p) ?? 999) <= gp) && adatto(v, h, a, gh, ga, gp, tag));
   const peso = v => (DOPO.test(v.t) ? 0 : 2) + (haSquadra(v.c, h) || haSquadra(v.c, a) ? 0 : /dazn|sky|serie a|sportitalia|rai/i.test(v.c) ? 1 : 2);
   return ok.sort((x, y) => peso(x) - peso(y));
 }
@@ -100,7 +109,7 @@ function candidatiIntervista(lista, h, a, gh, ga, gp, tag) {
 let ROSE = null;
 const rose = () => ROSE ||= (() => { const w = {}; try { eval(fs.readFileSync(path.join(root, "proto", "rose-a.js"), "utf8").replace("window.ROSE_A", "w.R")) } catch { } return w.R ? w.R.squadre : {} })();
 function nomiPersone(titolo) {
-  const out = [], pat = [/mister\s+(\p{Lu}[\p{L}']+(?:\s+\p{Lu}[\p{L}']+)?)/giu, /press conference\s*\|\s*([^|]+?)\s*\|/giu, /conferenza stampa\s*(?:\|\s*)?(?:di\s+)?(?:mister\s+)?([\p{L}' ]+?)\s+dopo/giu,
+  const out = [], pat = [/interviste di\s+(\p{L}[\p{L}']+)/giu, /mister\s+(\p{Lu}[\p{L}']+(?:\s+\p{Lu}[\p{L}']+)?)/giu, /press conference\s*\|\s*([^|]+?)\s*\|/giu, /conferenza stampa\s*(?:\|\s*)?(?:di\s+)?(?:mister\s+)?([\p{L}' ]+?)\s+dopo/giu,
     /le parole di\s+(?:mister\s+)?([\p{L}' ]+?)\s+(?:nel|dopo)/giu, /il commento di\s+([\p{L}' ]+?)\s*\|/giu, /^\W*(\p{Lu}[\p{Lu}' ]{3,}?)\s+(?:INTERVISTA|CONFERENZA|DOPO|IN CONFERENZA)/gu, /\|\s*([\p{L}' ]{4,}?)\s*\|\s*[\p{L} ]+-[\p{L} ]+\s*\|/gu];
   for (const p of pat) for (const m of titolo.matchAll(p)) if (m[1]) { const n = parole(m[1]).filter(x => x.length >= 4 && !/^(mister|conferenza|stampa|press|post|partita|intervista|dopo|parole)$/.test(x)); if (n.length) out.push(n[n.length - 1]) }
   return out;
@@ -109,8 +118,8 @@ function nomiPersone(titolo) {
 // non "Milan News" o "CalcioNapoli24" che sono di tifosi e opinionisti
 const DA_CLUB = new Set(["fc", "ac", "as", "ss", "ssc", "us", "bc", "acf", "cfc", "calcio", "official", "club", "hellas"]);
 function ufficiale(canale, team) {
-  const w = parole(canale), nome = new Set(parole(team));
-  return haSquadra(canale, team) && w.every(x => nome.has(x) || DA_CLUB.has(x) || /^\d+$/.test(x));
+  const w = parole(canale.replace(/\./g, "")), nome = new Set(parole(team));
+  return haSquadra(canale.replace(/\./g, ""), team) && w.every(x => nome.has(x) || DA_CLUB.has(x) || /^\d+$/.test(x));
 }
 // parole che non sono nomi di persona (squadre, parole comuni dei titoli)
 const NON_NOMI = new Set(["match", "prima", "vigilia", "alla", "giorno", "mario", "torino", "sassuolo", "como", "roma", "udinese", "monza", "lecce", "milan", "inter", "lazio", "napoli", "juventus", "atalanta", "bologna", "genoa", "parma", "cagliari", "venezia", "frosinone", "fiorentina", "serie", "enilive", "giornata", "brividi", "nella", "dopo", "post"]);
@@ -123,17 +132,16 @@ function impara(lista, h, a, allenatori) {
 }
 const squadraDi = (x) => x ? Object.entries(x).sort((p, q) => q[1] - p[1])[0][0] : null;
 function diChi(v, h, a, allenatori) {
-  // prima le persone nel titolo: allenatori imparati e giocatori delle due rose
-  const w = new Set(parole(v.t)), R = rose();
-  const per = team => [...w].some(n => !NON_NOMI.has(n) && squadraDi(allenatori[n]) === team) || ((R[team] || {}).rosa || []).some(p => { const s = parole(p[0]).pop(); return s && s.length >= 4 && !NON_NOMI.has(s) && w.has(s) });
-  const chi = [h, a].filter(per);
-  if (chi.length === 1) return chi[0];
-  if (chi.length > 1) return null;
-  // nessuna persona riconosciuta: vale il canale ufficiale del club
+  // prima il canale ufficiale: un club pubblica le interviste dei suoi
   const ch = [h, a].filter(team => ufficiale(v.c, team));
-  return ch.length === 1 ? ch[0] : null;
+  if (ch.length === 1) return ch[0];
+  // poi le persone nel titolo (allenatori imparati e giocatori delle due rose), ignorando le frasi tra virgolette:
+  // "Gattuso dopo Lazio-Roma: “Non ho dormito pensando a Malen...”" non è un'intervista della Roma
+  const w = new Set(parole(v.t.replace(/[“«"][^”»"]*([”»"]|$)/g, " "))), R = rose();
+  const per = team => [...w].some(n => !NON_NOMI.has(n) && ((CORREZIONI.allenatori || {})[n] || squadraDi(allenatori[n])) === team) || ((R[team] || {}).rosa || []).some(p => { const s = parole(p[0]).pop(); return s && s.length >= 4 && !NON_NOMI.has(s) && w.has(s) });
+  const chi = [h, a].filter(per);
+  return chi.length === 1 ? chi[0] : null;
 }
-
 // cerca highlights e intervista che mancano a una partita; restituisce [ricerche fatte, video trovati]
 async function cercaPartita(c, h, a, gh, ga, gp, tag, comp, anno) {
   let cercate = 0, trovate = 0;
@@ -237,6 +245,7 @@ async function aggiorna(SERIE_A, stagioni) {
   let cercate = 0, trovate = 0;
   const stagione = stagioni[stagioni.length - 1], [y1, y2] = stagione.split("-"), tag = [`${y1}/${y2}`, `${y1}-${y2}`, `${y1}/20${y2}`, `${y1}-20${y2}`];
   const coppe = await partiteCoppa(SERIE_A[stagione] || [], +y1);
+  correggi(cache);
   // 1) highlights di Sky Sport Italia, quando Sky ha la partita
   const sky = await videoSky(`${y1}-07-15`);
   for (const s of stagioni) for (const [data, h, a, gh, ga] of (SERIE_A[s] || []).filter(m => m[3] !== null)) { const v = highlightsSky(sky, h, a, gh, ga, data), c = cache[`${s}|${h}|${a}`] ||= {}; c.sky = v ? v.url : null }
@@ -265,7 +274,7 @@ async function aggiorna(SERIE_A, stagioni) {
   if (cambiato) fs.writeFileSync(out, testo);
   return { cambiato, cercate, trovate, partite: Object.keys(video).length };
 }
-module.exports = { aggiorna };
+module.exports = { aggiorna, diChi, impara, correggi, ufficiale, FONTI };
 
 if (require.main === module) {
   global.window = {};
