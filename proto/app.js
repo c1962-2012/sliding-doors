@@ -1042,10 +1042,10 @@ showView({ "#coppa":"cup", "#europa":"eu", "#marcatori":"sc", "#schedine":"sch",
   lettore.preload = "none";
   const nomeRadio = () => radio.rai ? RAI[0] : RADIO[radio.squadra][0];
   const testoRadio = t => {
-    const nome = RADIO[t] ? "Radio " + t : "Rai Radio 1 " + t;
+    const nome = "Diretta radio " + t + (RADIO[t] ? "" : " (Rai 1)");
     if (!radio || radio.squadra !== t) return "🔊 " + nome;
     if (radio.stato === "errore") return "⚠ La radio non risponde";
-    return (radio.stato === "carica" ? "⏳ " : "⏹ Ferma ") + (radio.rai && RADIO[t] ? "Rai Radio 1 (" + t + " non risponde)" : nome);
+    return (radio.stato === "carica" ? "⏳ " : "⏹ Ferma ") + (radio.rai && RADIO[t] ? "diretta radio " + t + " (Rai 1: la sua non risponde)" : radio.stato === "carica" ? nome : "d" + nome.slice(1));
   };
   function radioLinks(squadre){
     return `<span class="radio">${squadre.map(t => `<button type="button" class="yt int" data-radio="${t}" title="${(RADIO[t] || RAI)[0].replace(/&/g, "&amp;")}">${testoRadio(t)}</button>`).join("")}</span>`;
