@@ -1018,6 +1018,28 @@ showView({ "#coppa":"cup", "#europa":"eu", "#marcatori":"sc", "#schedine":"sch",
     if (suonoOn) suonoGol();
   });
   const golVisti = new Map(); // id partita -> gol totali già visti
+  // ---- radio delle squadre, per le partite in corso (si apre il sito della radio; chi non ne ha una usa Rai Radio 1) ----
+  const IT = "https://www.radio-italiane.it/";
+  const RADIO = {
+    Atalanta: ["Radio Alta", "https://www.radioalta.it"],
+    Bologna: ["Nettuno Bologna Uno", IT + "nettuno-bologna-uno"],
+    Cagliari: ["Radiolina", "https://radiolina.it/live"],
+    Fiorentina: ["Radio Bruno", "https://www.radiobruno.it"],
+    Frosinone: ["Radio Day", IT + "radio-day"],
+    Genoa: ["Radio Nostalgia Liguria", IT + "radio-nostalgia-liguria"],
+    Inter: ["Radio Bruno - Cuore Nerazzurro", "https://www.radiobruno.it/team/cuore-nerazzurro/"],
+    Juventus: ["Radio Bianconera", IT + "radio-bianconera"],
+    Lazio: ["Lazio Style Radio", IT + "ss-lazio-style-radio"],
+    Napoli: ["Radio Kiss Kiss Napoli", IT + "radio-kiss-kiss-napoli"],
+    Parma: ["Radio Parma", "https://www.radioparma.it"],
+    Roma: ["Tele Radio Stereo", IT + "tele-radio-stereo"],
+    Udinese: ["Radio Bella & Monella", "https://www.bellaemonella.it"],
+    Venezia: ["Radio Clodia", "https://www.radioclodia.it"],
+  };
+  const RAI = ["Rai Radio 1", "https://www.raiplaysound.it/radio1"];
+  function radioLinks(squadre){
+    return `<span class="radio">${squadre.map(t => { const r = RADIO[t] || RAI; return `<a class="yt int" href="${r[1]}" target="_blank" rel="noopener" title="${r[0].replace(/&/g, "&amp;")}">🔊 ${RADIO[t] ? "Radio" : "Rai Radio 1"} ${t}</a>` }).join("")}</span>`;
+  }
   async function live(){
     let next = 300000;
     try {
@@ -1055,7 +1077,7 @@ showView({ "#coppa":"cup", "#europa":"eu", "#marcatori":"sc", "#schedine":"sch",
             const sq = d.team && d.team.id === H.team.id ? "c" : "t";
             return `<span class="g ${sq}">⚽ ${cogn} ${d.clock.displayValue}${d.penaltyKick ? " (rig.)" : ""}${d.ownGoal ? " (aut.)" : ""}</span>`;
           }).join("");
-          righe.push(`<span class="m">${e.__c ? `<em>${e.__c}</em>` : ""}<span class="top"><b>${h} ${hs}-${as} ${a}</b><small>${e.status.displayClock}</small></span>${gol ? `<span class="gol">${gol}</span>` : ""}</span>`);
+          righe.push(`<span class="m">${e.__c ? `<em>${e.__c}</em>` : ""}<span class="top"><b>${h} ${hs}-${as} ${a}</b><small>${e.status.displayClock}</small></span>${gol ? `<span class="gol">${gol}</span>` : ""}${radioLinks(e.__c ? [h, a].filter(t => ITA.has(t)) : [h, a])}</span>`);
         } }
         else if (st === "pre" && next > 60000 && new Date(e.date) - Date.now() < 900000) next = 60000;
         if (st === "pre") continue;

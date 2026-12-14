@@ -271,3 +271,7 @@ a.yt:hover{filter:brightness(1.15)}
   .tabs button{font-size:0;padding:7px 4px}
   .tabs button::after{content:attr(data-short);font-size:12.5px}
 }
+
+/* pulsanti delle radio nelle partite in corso */
+.radio{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;width:100%}
+.radio a.yt{font-size:11px}
