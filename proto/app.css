@@ -275,3 +275,4 @@ a.yt:hover{filter:brightness(1.15)}
 /* pulsanti delle radio nelle partite in corso */
 .radio{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;width:100%}
 .radio a.yt{font-size:11px}
+.radio a.yt.int{background:#0b1020;color:#fff;border-color:#0b1020}
