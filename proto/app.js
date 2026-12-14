@@ -1018,28 +1018,73 @@ showView({ "#coppa":"cup", "#europa":"eu", "#marcatori":"sc", "#schedine":"sch",
     if (suonoOn) suonoGol();
   });
   const golVisti = new Map(); // id partita -> gol totali già visti
-  // ---- radio delle squadre, per le partite in corso (si apre il sito della radio; chi non ne ha una usa Rai Radio 1) ----
-  const IT = "https://www.radio-italiane.it/";
+  // ---- radio delle squadre nelle partite in corso: l'audio parte dentro l'app (chi non ha una radio propria usa Rai Radio 1) ----
+  const RAI = ["Rai Radio 1", "https://icestreaming.rai.it/1.mp3"];
   const RADIO = {
-    Atalanta: ["Radio Alta", "https://www.radioalta.it"],
-    Bologna: ["Nettuno Bologna Uno", IT + "nettuno-bologna-uno"],
-    Cagliari: ["Radiolina", "https://radiolina.it/live"],
-    Fiorentina: ["Radio Bruno", "https://www.radiobruno.it"],
-    Frosinone: ["Radio Day", IT + "radio-day"],
-    Genoa: ["Radio Nostalgia Liguria", IT + "radio-nostalgia-liguria"],
-    Inter: ["Radio Bruno - Cuore Nerazzurro", "https://www.radiobruno.it/team/cuore-nerazzurro/"],
-    Juventus: ["Radio Bianconera", IT + "radio-bianconera"],
-    Lazio: ["Lazio Style Radio", IT + "ss-lazio-style-radio"],
-    Napoli: ["Radio Kiss Kiss Napoli", IT + "radio-kiss-kiss-napoli"],
-    Parma: ["Radio Parma", "https://www.radioparma.it"],
-    Roma: ["Tele Radio Stereo", IT + "tele-radio-stereo"],
-    Udinese: ["Radio Bella & Monella", "https://www.bellaemonella.it"],
-    Venezia: ["Radio Clodia", "https://www.radioclodia.it"],
+    Atalanta: ["Radio Alta", "https://live.radioalta.it/stream.mp3"],
+    Bologna: ["Nettuno Bologna Uno", "https://audio6.nemostream.tv/proxy/nettunobologna1ice1/stream"],
+    Cagliari: ["Radiolina", "https://streaming.shoutcast.com/radiolina"],
+    Fiorentina: ["Radio Bruno Fiorentina", "https://stream3.xdevel.com/audio6s975355-281/stream/icecast.audio"],
+    Genoa: ["Radio Nostalgia Liguria", "https://rn1.fluidstream.eu/nostalgia_li.mp3"],
+    Inter: ["Radio Bruno", "https://stream2.xdevel.com/audio1s975355-54/stream/icecast.audio"],
+    Juventus: ["Radio Bianconera", "https://stream.tmwradio.com/bianconera.aac"],
+    Lazio: ["Radio Sei", "https://icecast.ithost.it/radiosei.ogg"],
+    Lecce: ["Radio Rama", "https://ssl1.mediastreaming.it:7024/;?type=http"],
+    Napoli: ["Radio Marte", "https://stream1.xdevel.com/audio0s975753-313/stream/icecast.audio"],
+    Parma: ["Radio Parma", "https://ice05.fluidstream.net/radioparma.aac"],
+    Roma: ["Radio Romanista", "https://romanista.newradio.it/stream"],
+    Udinese: ["Radio Bella & Monella", "https://klasse1.fluidstream.eu/bella.mp3"],
+    Venezia: ["Radio Clodia", "https://sr9.inmystream.it/proxy/rclodia?mp=/stream"],
   };
-  const RAI = ["Rai Radio 1", "https://www.raiplaysound.it/radio1"];
+  // un solo lettore per tutta l'app: continua a suonare anche quando il riquadro LIVE si ridisegna
+  let radio = null; // { squadra, stato: "carica" | "suona" | "errore", rai }
+  const lettore = new Audio();
+  lettore.preload = "none";
+  const nomeRadio = () => radio.rai ? RAI[0] : RADIO[radio.squadra][0];
+  const testoRadio = t => {
+    const nome = RADIO[t] ? "Radio " + t : "Rai Radio 1 " + t;
+    if (!radio || radio.squadra !== t) return "🔊 " + nome;
+    if (radio.stato === "errore") return "⚠ La radio non risponde";
+    return (radio.stato === "carica" ? "⏳ " : "⏹ Ferma ") + (radio.rai && RADIO[t] ? "Rai Radio 1 (" + t + " non risponde)" : nome);
+  };
   function radioLinks(squadre){
-    return `<span class="radio">${squadre.map(t => { const r = RADIO[t] || RAI; return `<a class="yt int" href="${r[1]}" target="_blank" rel="noopener" title="${r[0].replace(/&/g, "&amp;")}">🔊 ${RADIO[t] ? "Radio" : "Rai Radio 1"} ${t}</a>` }).join("")}</span>`;
+    return `<span class="radio">${squadre.map(t => `<button type="button" class="yt int" data-radio="${t}" title="${(RADIO[t] || RAI)[0].replace(/&/g, "&amp;")}">${testoRadio(t)}</button>`).join("")}</span>`;
   }
+  const ferma = document.createElement("button");
+  ferma.type = "button"; ferma.className = "radio-ferma"; ferma.hidden = true;
+  document.body.appendChild(ferma);
+  function disegnaRadio(){
+    document.querySelectorAll("[data-radio]").forEach(b => b.textContent = testoRadio(b.dataset.radio));
+    ferma.hidden = !radio || radio.stato === "errore";
+    if (!ferma.hidden) ferma.textContent = "⏹ Ferma la radio · " + nomeRadio();
+  }
+  function spegniRadio(){
+    radio = null;
+    lettore.pause(); lettore.removeAttribute("src"); lettore.load();
+    disegnaRadio();
+  }
+  function avviaRadio(squadra, rai){
+    radio = { squadra, stato: "carica", rai: rai || !RADIO[squadra] };
+    const questa = radio;
+    lettore.src = radio.rai ? RAI[1] : RADIO[squadra][1];
+    lettore.play().catch(() => { if (radio === questa) nonRisponde() });
+    disegnaRadio();
+  }
+  // se la radio della squadra non risponde si passa a Rai Radio 1, dicendolo sul pulsante
+  function nonRisponde(){
+    if (!radio || radio.stato === "errore") return;
+    if (!radio.rai) return avviaRadio(radio.squadra, true);
+    radio.stato = "errore"; disegnaRadio();
+  }
+  lettore.addEventListener("playing", () => { if (radio){ radio.stato = "suona"; disegnaRadio() } });
+  lettore.addEventListener("error", () => { if (radio && lettore.getAttribute("src")) nonRisponde() });
+  ferma.addEventListener("click", spegniRadio);
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-radio]");
+    if (!b) return;
+    if (radio && radio.squadra === b.dataset.radio && radio.stato !== "errore") spegniRadio();
+    else avviaRadio(b.dataset.radio);
+  });
   async function live(){
     let next = 300000;
     try {

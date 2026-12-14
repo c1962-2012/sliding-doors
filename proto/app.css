@@ -276,3 +276,7 @@ a.yt:hover{filter:brightness(1.15)}
 .radio{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;width:100%}
 .radio a.yt{font-size:11px}
 .radio a.yt.int{background:#0b1020;color:#fff;border-color:#0b1020}
+button.yt{cursor:pointer;font-family:inherit}
+.radio button.yt.int{background:#0b1020;color:#fff;border-color:#0b1020}
+.radio-ferma{position:fixed;right:14px;bottom:52px;z-index:1000;padding:10px 16px;border-radius:999px;border:1px solid #fff;background:#0b1020;color:#fff;font:700 14px inherit;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.5)}
+.radio-ferma[hidden]{display:none}
