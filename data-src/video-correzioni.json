@@ -1,0 +1,59 @@
+{
+    "scartati":  [
+                     "SEMWFkzgqQY",
+                     "OppikYeq8dk",
+                     "vSvLOzqgUBE",
+                     "atCE1Uurxrs",
+                     "7V3ThNI2CG0",
+                     "8yEijITNYug",
+                     "a31UGKNkgk8",
+                     "CXxopl3pCBQ",
+                     "2oOwgB6W0Lo",
+                     "TWGm0C5XXIE",
+                     "YMQCxpOzq5c",
+                     "AU9NjdCLrDw",
+                     "-c7Ppk3Hj1w",
+                     "kNKUEYhTU98",
+                     "A1m68SKQURQ",
+                     "TJiiHd8IfTc",
+                     "ASrlpzwT1JU",
+                     "Dxr9A9Jzrfc",
+                     "hCVYSM3634o",
+                     "_CkH3EuZHXc",
+                     "k0_RnYZ81HA",
+                     "7zvNomL-2To",
+                     "32r2ztRKIZg",
+                     "RfcryPpc4VA",
+                     "cdUgBQgTfF0"
+                 ],
+    "assegnati":  {
+                      "2026-27|Bologna|Monza":  {
+                                                    "intH":  "AU9NjdCLrDw",
+                                                    "intHT":  "Bologna-Monza | Conferenza postpartita di Palladino"
+                                                },
+                      "2026-27|Napoli|Milan":  {
+                                                   "intH":  "RfcryPpc4VA",
+                                                   "intHT":  "Max Allegri Conferenza Stampa Post Napoli-Milan (1-1)"
+                                               },
+                      "2026-27|Genoa|Milan":  {
+                                                  "intAT":  "AMORIM INTERVISTA POST GENOA MILAN:\"SONO MOLTO ORGOGLIOSO DI QUESTA SQUADRA, POSSIAMO...\"",
+                                                  "intA":  "cdUgBQgTfF0"
+                                              }
+                  },
+    "allenatori":  {
+                       "gasperini":  "Roma",
+                       "chivu":  "Inter",
+                       "kolarov":  "Inter",
+                       "rossi":  "Genoa",
+                       "spalletti":  "Juventus",
+                       "amorim":  "Milan",
+                       "gattuso":  "Lazio",
+                       "fabregas":  "Como",
+                       "allegri":  "Napoli",
+                       "alvini":  "Frosinone",
+                       "palladino":  "Bologna",
+                       "pisacane":  "Cagliari",
+                       "juric":  "Monza",
+                       "gilardino":  "Parma"
+                   }
+}
