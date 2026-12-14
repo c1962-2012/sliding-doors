@@ -280,3 +280,10 @@ button.yt{cursor:pointer;font-family:inherit}
 .radio button.yt.int{background:#0b1020;color:#fff;border-color:#0b1020}
 .radio-ferma{position:fixed;right:14px;bottom:52px;z-index:1000;padding:10px 16px;border-radius:999px;border:1px solid #fff;background:#0b1020;color:#fff;font:700 14px inherit;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.5)}
 .radio-ferma[hidden]{display:none}
+.radio-vol{display:inline-flex;align-items:center;gap:6px;background:#0b1020;color:#fff;border-radius:999px;padding:2px 6px;font-size:12px}
+.radio-vol[hidden]{display:none}
+.radio-vol button{width:28px;height:24px;border:1px solid rgba(255,255,255,.4);border-radius:999px;background:transparent;color:#fff;cursor:pointer;padding:0}
+.radio-vol b{min-width:58px;text-align:center}
+.radio-ferma{display:flex;align-items:center;gap:10px;padding:6px 10px}
+.radio-ferma[hidden]{display:none}
+.radio-ferma .stop{border:0;background:transparent;color:#fff;font-weight:700;cursor:pointer}

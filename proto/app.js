@@ -1040,6 +1040,11 @@ showView({ "#coppa":"cup", "#europa":"eu", "#marcatori":"sc", "#schedine":"sch",
   let radio = null; // { squadra, stato: "carica" | "suona" | "errore", rai }
   const lettore = new Audio();
   lettore.preload = "none";
+  // volume della radio: da 0 a 100 a passi di 10, ricordato per la volta dopo
+  let volume = 80;
+  try { const v = parseInt(localStorage.getItem("sd-radio-vol"), 10); if (v >= 0 && v <= 100) volume = v } catch(e){}
+  lettore.volume = volume / 100;
+  const comandiVolume = () => `<span class="radio-vol" hidden><button type="button" data-vol="-10" title="Abbassa il volume" aria-label="Abbassa il volume">➖</button><b>🔊 ${volume}%</b><button type="button" data-vol="10" title="Alza il volume" aria-label="Alza il volume">➕</button></span>`;
   const nomeRadio = () => radio.rai ? RAI[0] : RADIO[radio.squadra][0];
   const testoRadio = t => {
     const nome = "Diretta radio " + t + (RADIO[t] ? "" : " (Rai 1)");
@@ -1048,15 +1053,21 @@ showView({ "#coppa":"cup", "#europa":"eu", "#marcatori":"sc", "#schedine":"sch",
     return (radio.stato === "carica" ? "⏳ " : "⏹ Ferma ") + (radio.rai && RADIO[t] ? "diretta radio " + t + " (Rai 1: la sua non risponde)" : radio.stato === "carica" ? nome : "d" + nome.slice(1));
   };
   function radioLinks(squadre){
-    return `<span class="radio">${squadre.map(t => `<button type="button" class="yt int" data-radio="${t}" title="${(RADIO[t] || RAI)[0].replace(/&/g, "&amp;")}">${testoRadio(t)}</button>`).join("")}</span>`;
+    return `<span class="radio">${squadre.map(t => `<button type="button" class="yt int" data-radio="${t}" title="${(RADIO[t] || RAI)[0].replace(/&/g, "&amp;")}">${testoRadio(t)}</button>`).join("")}${comandiVolume()}</span>`;
   }
-  const ferma = document.createElement("button");
-  ferma.type = "button"; ferma.className = "radio-ferma"; ferma.hidden = true;
+  const ferma = document.createElement("div");
+  ferma.className = "radio-ferma"; ferma.hidden = true;
+  ferma.innerHTML = `<button type="button" class="stop"></button>${comandiVolume()}`;
   document.body.appendChild(ferma);
   function disegnaRadio(){
     document.querySelectorAll("[data-radio]").forEach(b => b.textContent = testoRadio(b.dataset.radio));
     ferma.hidden = !radio || radio.stato === "errore";
-    if (!ferma.hidden) ferma.textContent = "⏹ Ferma la radio · " + nomeRadio();
+    if (!ferma.hidden) ferma.querySelector(".stop").textContent = "⏹ Ferma la radio · " + nomeRadio();
+    document.querySelectorAll(".radio-vol").forEach(x => {
+      const riquadro = x.closest(".radio");
+      x.hidden = !radio || radio.stato === "errore" || !!riquadro && !riquadro.querySelector(`[data-radio="${radio.squadra}"]`);
+      x.querySelector("b").textContent = "🔊 " + volume + "%";
+    });
   }
   function spegniRadio(){
     radio = null;
@@ -1078,7 +1089,15 @@ showView({ "#coppa":"cup", "#europa":"eu", "#marcatori":"sc", "#schedine":"sch",
   }
   lettore.addEventListener("playing", () => { if (radio){ radio.stato = "suona"; disegnaRadio() } });
   lettore.addEventListener("error", () => { if (radio && lettore.getAttribute("src")) nonRisponde() });
-  ferma.addEventListener("click", spegniRadio);
+  ferma.querySelector(".stop").addEventListener("click", spegniRadio);
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-vol]");
+    if (!b) return;
+    volume = Math.min(100, Math.max(0, volume + +b.dataset.vol));
+    lettore.volume = volume / 100;
+    try { localStorage.setItem("sd-radio-vol", volume) } catch(err){}
+    disegnaRadio();
+  });
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-radio]");
     if (!b) return;
@@ -1134,7 +1153,7 @@ showView({ "#coppa":"cup", "#europa":"eu", "#marcatori":"sc", "#schedine":"sch",
       const quando = prossime[0] ? " Prossima partita alle " + prossime[0].toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"}) + "." : "";
       bar.innerHTML = righe.length ? `<span class="tag"><i class="dot"></i>LIVE</span>${righe.join("")}${pulsanteSuono()}` : `<span style="color:var(--muted,#8a97ab)">Nessuna partita in corso ora.${quando} Controllo automatico attivo.</span> ${pulsanteSuono()}`;
       if (nuoviGol.length) annunciaGol(nuoviGol);
-      bar.hidden = false; sposta(righe.length > 0);
+      bar.hidden = false; sposta(righe.length > 0); disegnaRadio();
       // marcatori di Serie A: si aggiungono i gol delle partite (finite o in corso) che il file dei marcatori non ha ancora
       const MA = (window.MARCATORI_A || {})[CURRENT];
       if (MA){
