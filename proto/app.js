@@ -308,6 +308,26 @@ function renderVideoCoppe(){
     el.innerHTML = ps.length ? `<h2>🎬 Highlights</h2><p class="sub">Le partite di ${titolo} giocate quest'anno dalle squadre di Serie A, ognuna con il suo video. Si aggiungono da sole dopo ogni partita.</p><div class="vid-list">${ps.map(rigaCoppa).join("")}</div>` : "";
   }
 }
+// Calendario a giornate: tutte le partite del campionato, una giornata sotto l'altra (solo lettura)
+const GIORNI = ["dom","lun","mar","mer","gio","ven","sab"];
+function renderCalendario(rows){
+  if (!rows.length) return `<p class="empty">Nessuna partita con questi filtri.</p>`;
+  const gruppi = new Map();
+  for (const [m] of rows){ const k = roundKey(m); if (!gruppi.has(k)) gruppi.set(k, []); gruppi.get(k).push(m) }
+  const keys = [...gruppi.keys()].sort((a,b) => hasRounds() ? a - b : (a < b ? -1 : 1));
+  const prossima = keys.find(k => gruppi.get(k).some(m => m[4] === null));
+  return keys.map(k => {
+    const ms = gruppi.get(k).slice().sort((a,b) => (a[1] + (a[7] || "")) < (b[1] + (b[7] || "")) ? -1 : 1);
+    const giocate = ms.filter(m => m[4] !== null).length;
+    const titolo = hasRounds() ? `${k}ª giornata` : fmtMonth(k);
+    const dal = fmtDate(ms[0][1]).replace(/ \d{4}$/, ""), al = fmtDate(ms[ms.length-1][1]);
+    const stato = giocate === ms.length ? "giocata" : giocate ? `${giocate}/${ms.length} giocate` : "da giocare";
+    return `<section class="cal-g ${k === prossima ? "next" : ""}"><h3>${titolo}<small>${dal === al.replace(/ \d{4}$/, "") ? al : `${dal} – ${al}`} · ${stato}${k === prossima ? " · prossima" : ""}</small></h3>` +
+      ms.map(m => { const [y,mo,d] = m[1].split("-"), g = GIORNI[new Date(+y, mo-1, +d).getDay()], giocata = m[4] !== null;
+        return `<div class="cal-r ${giocata ? "" : "da"}"><span class="d">${g} ${+d} ${MESI[mo-1]}${!giocata && m[7] ? ` · ${m[7]}` : ""}</span><span class="h">${m[2]}</span><span class="s">${giocata ? `${m[4]}-${m[5]}` : "–"}</span><span class="a">${m[3]}</span></div>` }).join("") +
+      `</section>`;
+  }).join("");
+}
 function renderList(){
   const team = $("fTeam").value, round = $("fRound").value;
   // Risultati: dall'ultima giocata in giù. Prossime partite: dalla più vicina in avanti.
@@ -316,8 +336,10 @@ function renderList(){
   if (!future) listMode = "played";
   $("listMode").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === listMode));
   let rows = matches().map((m,i)=>[m,i]).filter(([m]) => (!team || m[2]===team || m[3]===team) && (!round || roundKey(m)===round));
-  if (future) rows = rows.filter(([m]) => (m[4] === null) === (listMode === "next"));
+  // "Calendario": tutte le partite del campionato, dalla prima all'ultima giornata (nessun filtro giocate/da giocare)
+  if (future && listMode !== "all") rows = rows.filter(([m]) => (m[4] === null) === (listMode === "next"));
   if (listMode === "played") rows.reverse();
+  if (listMode === "all"){ $("list").innerHTML = renderCalendario(rows); const nx = $("list").querySelector(".cal-g.next"); if (nx && !team && !round) nx.scrollIntoView({block:"start"}); return }
   const big = future ? Object.fromEntries(rows.filter(([m]) => m[4] === null).map(([m,i]) => [i, bigMatch(m[2], m[3])])) : {};
   $("list").innerHTML = rows.map(([m,i]) => {
     const [g1,g2] = score(i), ed = !!overrides[i], open = g1 === null, res = open ? "" : g1>g2?"1":g1<g2?"2":"X";
@@ -1109,8 +1131,13 @@ showView({ "#coppa":"cup", "#europa":"eu", "#marcatori":"sc", "#schedine":"sch",
     try {
       const ymd = d => d.getFullYear() + String(d.getMonth()+1).padStart(2,"0") + String(d.getDate()).padStart(2,"0");
       const day = n => fetch("https://site.api.espn.com/apis/site/v2/sports/soccer/ita.1/scoreboard?dates=" + ymd(new Date(Date.now() - n*864e5)), { cache: "no-store" }).then(r => r.json()).then(j => j.events || []);
-      // i 7 giorni precedenti si scaricano una volta sola (recuperano i risultati che i dati fissi non hanno ancora); oggi a ogni controllo
-      passati ||= Promise.all([1,2,3,4,5,6,7].map(n => day(n).catch(() => []))).then(x => x.flat());
+      // i 7 giorni precedenti + TUTTI i giorni passati della stagione che nei dati fissi non hanno ancora il risultato
+      // si scaricano una volta sola (recuperano i risultati mancanti, anche di settimane fa); oggi a ogni controllo
+      const giorniDa = s => fetch("https://site.api.espn.com/apis/site/v2/sports/soccer/ita.1/scoreboard?dates=" + s, { cache: "no-store" }).then(r => r.json()).then(j => j.events || []);
+      const giorni = new Set([1,2,3,4,5,6,7].map(n => ymd(new Date(Date.now() - n*864e5))));
+      const oggiIso = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
+      for (const x of SERIE_A[CURRENT]) if (x[3] === null && x[0] < oggiIso) giorni.add(x[0].replace(/-/g, ""));
+      passati ||= Promise.all([...giorni].slice(0, 60).map(s => giorniDa(s).catch(() => []))).then(x => x.flat());
       const ev = [...await passati, ...await day(0)];
       // le altre competizioni dell'app: Coppa Italia (tutte le partite) ed Europa (solo con una squadra italiana)
       const altre = await Promise.all(COMPETIZIONI.map(c => fetch("https://site.api.espn.com/apis/site/v2/sports/soccer/" + c.slug + "/scoreboard", { cache: "no-store" })

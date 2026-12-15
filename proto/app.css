@@ -287,3 +287,15 @@ button.yt{cursor:pointer;font-family:inherit}
 .radio-ferma{display:flex;align-items:center;gap:10px;padding:6px 10px}
 .radio-ferma[hidden]{display:none}
 .radio-ferma .stop{border:0;background:transparent;color:#fff;font-weight:700;cursor:pointer}
+
+/* Calendario a giornate */
+.cal-g{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg2)}
+.cal-g.next{border-color:#2ee59d;box-shadow:0 0 0 1px rgba(46,229,157,.35)}
+.cal-g h3{margin:0;padding:9px 12px;font-size:1.02rem;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;background:rgba(255,255,255,.04)}
+.cal-g h3 small{font-weight:500;color:var(--muted);font-size:.78rem}
+.cal-r{display:grid;grid-template-columns:92px 1fr 46px 1fr;gap:6px;align-items:center;padding:7px 12px;border-top:1px solid var(--line);font-size:.92rem}
+.cal-r .d{color:var(--muted);font-size:.78rem}
+.cal-r .h{text-align:right}
+.cal-r .s{text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.cal-r.da .s{color:var(--muted)}
+@media (max-width:520px){.cal-r{grid-template-columns:1fr 40px 1fr;row-gap:0}.cal-r .d{grid-column:1/-1;font-size:.72rem}}
