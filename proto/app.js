@@ -1743,6 +1743,18 @@ document.addEventListener("click", e => {
     ".frm-xi{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;font-size:14px;margin-top:6px}.frm-xi span{padding:3px 0;border-top:1px solid var(--line)}";
   document.head.appendChild(st);
 
+  st.textContent += "#view-form .grid>.col:last-child{align-self:stretch;align-content:start}#view-form #formRosa.panel{position:sticky;top:8px;max-height:calc(100vh - 56px);overflow-y:auto;z-index:2}" +
+    "#formRosa .g{font-family:var(--f-display);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:10px 0 4px}#formRosa .l{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}" +
+    "#formRosa .l button{border:1px solid var(--line-hi);background:transparent;border-radius:10px;padding:8px;text-align:left;font-size:13px;font-weight:700;color:var(--ink)}#formRosa .l button[aria-pressed=true]{background:var(--good);border-color:var(--good);color:#071018}#formRosa .l button[disabled]{opacity:.45}" +
+    "@media (max-width:900px){#view-form #formRosa.panel{position:static;max-height:none}}";
+  document.head.appendChild(st);
+  // i giocatori della squadra toccata: a destra sul computer (il campo resta visibile), sotto il campo sul telefono
+  const boxRosa = document.createElement("section");
+  boxRosa.className = "panel"; boxRosa.id = "formRosa";
+  const stretto = matchMedia("(max-width:900px)");
+  const postoRosa = () => stretto.matches ? $("formPitch").after(boxRosa) : $("formList").closest(".col").prepend(boxRosa);
+  stretto.addEventListener("change", postoRosa); postoRosa();
+
   // ---- partite e squadre: Serie A dal calendario, coppe dagli abbinamenti già decisi (rose-a.js) ----
   const righe = () => SERIE_A[CURRENT] || [];
   // ora d'inizio in ora italiana -> istante (gestisce ora legale e solare)
@@ -1841,7 +1853,36 @@ document.addEventListener("click", e => {
   const bloccata = () => { const p = partitaBozza(); return !p || chiusa === p.mid || !!leggiK(KEY_UFF, {})[p.mid] };
   // posizione sul campo intero: la tua squadra nella metà bassa, l'avversaria in quella alta (a specchio)
   const postiCampo = s => conAvv() ? posti(bozza[s].modulo).map(p => { const y = 50 + p.y / 2; return { ...p, y: s === "me" ? y : 100 - y } }) : posti(bozza[s].modulo);
+  function disegnaRosa(){
+    const t = bozza.t, comp = compBozza(), xi = bozza.me.xi, sq = squal(t, comp), inf = infortunati(t);
+    boxRosa.hidden = !rosa(t).length;
+    const giocatore = ([n, , num]) => {
+      const dentro = xi.includes(n), nota = sq.has(n) ? " 🟥" : inf.has(n) ? " 🚑" : "";
+      return `<button type="button" data-rosa="${C.esc(n)}" aria-pressed="${dentro}" ${!dentro && nota ? "disabled" : ""}>${num ?? ""} ${C.esc(n)}${nota}</button>`;
+    };
+    boxRosa.innerHTML = `<h2>${kit(t)}${C.esc(t)}: giocatori (${xi.filter(Boolean).length}/11)</h2><p class="sub">Tocca un giocatore per metterlo in campo, toccalo di nuovo per toglierlo.</p>` +
+      [["P", "Portieri"], ["D", "Difensori"], ["C", "Centrocampisti"], ["A", "Attaccanti"]].map(([r, titolo]) => {
+        const ps = rosa(t).filter(p => p[1] === r);
+        return ps.length ? `<div class="g">${titolo}</div><div class="l">${ps.map(giocatore).join("")}</div>` : "";
+      }).join("");
+    if (boxRosa.dataset.t !== t){ boxRosa.dataset.t = t; boxRosa.scrollTop = 0 }
+  }
+  boxRosa.addEventListener("click", e => {
+    const b = e.target.closest("[data-rosa]"); if (!b || b.disabled) return;
+    if (bloccata()){ C.avvisa("Le formazioni ufficiali sono già uscite"); return }
+    const n = b.dataset.rosa, xi = bozza.me.xi, dove = xi.indexOf(n);
+    if (dove >= 0) xi[dove] = null;
+    else {
+      // primo posto libero del suo ruolo; se il modulo li ha finiti, un altro posto libero (in porta solo i portieri)
+      const ruolo = (rosa(bozza.t).find(p => p[0] === n) || [])[1], liberi = posti(bozza.me.modulo).map((p, i) => ({ r: p.r, i })).filter(p => !xi[p.i]);
+      const posto = liberi.find(p => p.r === ruolo) || (ruolo !== "P" && liberi.find(p => p.r !== "P"));
+      if (!posto){ C.avvisa("Non c'è un posto libero: togli prima un giocatore"); return }
+      xi[posto.i] = n;
+    }
+    disegnaCampo();
+  });
   function disegnaCampo(){
+    disegnaRosa();
     const comp = compBozza(), lati = conAvv() ? ["me", "avv"] : ["me"];
     $("formPitch").innerHTML = `<div class="mid"></div><div class="cc"></div>` + lati.map(s => {
       const t = squadraDi(s), [k1, k2] = clubPalette(t), num = new Map(rosa(t).map(p => [p[0], p[2]]));
