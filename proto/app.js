@@ -1743,8 +1743,8 @@ document.addEventListener("click", e => {
     ".frm-xi{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;font-size:14px;margin-top:6px}.frm-xi span{padding:3px 0;border-top:1px solid var(--line)}";
   document.head.appendChild(st);
 
-  st.textContent += "#view-form .grid>.col:last-child{align-self:stretch;align-content:start}#view-form #formRosa.panel{position:sticky;top:8px;max-height:calc(100vh - 56px);overflow-y:auto;z-index:2}" +
-    "#formRosa .g{font-family:var(--f-display);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:10px 0 4px}#formRosa .l{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}" +
+  st.textContent += ".croce{color:#ff2438;font-weight:900;font-size:1.25em;line-height:1}#formRosa .l button.inf .croce{font-size:19px}#view-form .grid>.col:last-child{align-self:stretch;align-content:start}#view-form #formRosa.panel{position:sticky;top:8px;max-height:calc(100vh - 56px);overflow-y:auto;z-index:2}" +
+    "#formRosa .g{font-family:var(--f-display);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:10px 0 4px}#formRosa .l{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px}#formRosa .l .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px}#formRosa .l button.inf{font-size:15px;opacity:.55}#formRosa .l button.inf[aria-pressed=true]{opacity:1;background:rgba(255,77,109,.15);border-color:var(--bad)}" +
     "#formRosa .l button{border:1px solid var(--line-hi);background:transparent;border-radius:10px;padding:8px;text-align:left;font-size:13px;font-weight:700;color:var(--ink)}#formRosa .l button[aria-pressed=true]{background:var(--good);border-color:var(--good);color:#071018}#formRosa .l button[disabled]{opacity:.45}" +
     "@media (max-width:900px){#view-form #formRosa.panel{position:static;max-height:none}}";
   document.head.appendChild(st);
@@ -1771,8 +1771,9 @@ document.addEventListener("click", e => {
   // le squalifiche calcolate valgono solo per il campionato: in coppa contano i cartellini di coppa
   const squal = (t, comp) => new Map(comp === "Serie A" ? ((R.squadre[t] || {}).squal || []).map(x => [x[0], x[1]]) : []);
   const diff = (t, comp) => new Map(comp === "Serie A" ? ((R.squadre[t] || {}).diff || []).map(x => [x[0], x[1]]) : []);
-  const infortunati = t => new Set([...((R.squadre[t] || {}).inf || []), ...(leggiK(KEY_INF, {})[t] || [])]);
-  const segnaInf = (t, n) => { const all = leggiK(KEY_INF, {}), s = new Set(all[t] || []); s.has(n) ? s.delete(n) : s.add(n); all[t] = [...s]; scriviK(KEY_INF, all) };
+  const segnati = {};   // infortunati scelti da chi usa l'app: valgono solo finché l'app è aperta
+  const infortunati = t => new Set([...((R.squadre[t] || {}).inf || []), ...(segnati[t] || [])]);
+  const segnaInf = (t, n) => { const s = new Set(segnati[t] || []); s.has(n) ? s.delete(n) : s.add(n); segnati[t] = [...s] };
   // posizioni sul campo: portiere in basso, poi le linee del modulo verso l'attacco
   function posti(modulo){
     const linee = modulo.split("-").map(Number), out = [{ x: 50, y: 90, r: "P" }];
@@ -1856,18 +1857,21 @@ document.addEventListener("click", e => {
   function disegnaRosa(){
     const t = bozza.t, comp = compBozza(), xi = bozza.me.xi, sq = squal(t, comp), inf = infortunati(t);
     boxRosa.hidden = !rosa(t).length;
+    const miei = new Set(segnati[t] || []);
     const giocatore = ([n, , num]) => {
-      const dentro = xi.includes(n), nota = sq.has(n) ? " 🟥" : inf.has(n) ? " 🚑" : "";
-      return `<button type="button" data-rosa="${C.esc(n)}" aria-pressed="${dentro}" ${!dentro && nota ? "disabled" : ""}>${num ?? ""} ${C.esc(n)}${nota}</button>`;
+      const dentro = xi.includes(n), nota = sq.has(n) ? " 🟥" : inf.has(n) ? " <span class=croce>✚</span>" : "";
+      return `<div class="r"><button type="button" data-rosa="${C.esc(n)}" aria-pressed="${dentro}" ${!dentro && nota ? "disabled" : ""}>${num ?? ""} ${C.esc(n)}${nota}</button><button type="button" class="inf" data-rosainf="${C.esc(n)}" aria-pressed="${inf.has(n)}" title="Segna o togli infortunato"><span class=croce>✚</span></button></div>`;
     };
     boxRosa.innerHTML = `<h2>${kit(t)}${C.esc(t)}: giocatori (${xi.filter(Boolean).length}/11)</h2><p class="sub">Tocca un giocatore per metterlo in campo, toccalo di nuovo per toglierlo.</p>` +
       [["P", "Portieri"], ["D", "Difensori"], ["C", "Centrocampisti"], ["A", "Attaccanti"]].map(([r, titolo]) => {
-        const ps = rosa(t).filter(p => p[1] === r);
+        const ps = rosa(t).filter(p => p[1] === r && !miei.has(p[0]));
         return ps.length ? `<div class="g">${titolo}</div><div class="l">${ps.map(giocatore).join("")}</div>` : "";
-      }).join("");
+      }).join("") + (miei.size ? `<div class="g"><span class=croce>✚</span> Infortunati (tocca per rimetterlo)</div><div class="l">${[...miei].map(n => `<button type="button" data-rosainf="${C.esc(n)}">${C.esc(n)}</button>`).join("")}</div>` : "");
     if (boxRosa.dataset.t !== t){ boxRosa.dataset.t = t; boxRosa.scrollTop = 0 }
   }
   boxRosa.addEventListener("click", e => {
+    const k = e.target.closest("[data-rosainf]");
+    if (k){ const chi = k.dataset.rosainf; segnaInf(bozza.t, chi); const j = bozza.me.xi.indexOf(chi); if (j >= 0 && infortunati(bozza.t).has(chi)) bozza.me.xi[j] = null; disegnaCampo(); return }
     const b = e.target.closest("[data-rosa]"); if (!b || b.disabled) return;
     if (bloccata()){ C.avvisa("Le formazioni ufficiali sono già uscite"); return }
     const n = b.dataset.rosa, xi = bozza.me.xi, dove = xi.indexOf(n);
@@ -1894,9 +1898,9 @@ document.addEventListener("click", e => {
     }).join("") + lati.map(s => `<span class="frm-nome ${s}">${kit(squadraDi(s))}${C.esc(squadraDi(s))}</span>`).join("");
     const elenco = (titolo, xs) => xs.length ? `<div>${titolo}: <b>${xs.map(C.esc).join(", ")}</b></div>` : "";
     const info = s => { const t = squadraDi(s), sq = squal(t, comp), df = diff(t, comp), inf = infortunati(t);
-      return `<div class="frm-infot">${kit(t)}<b>${C.esc(t)}</b></div>` + (comp === "Serie A" ? (elenco("🟥 Squalificati", [...sq.keys()]) || "<div>🟥 Nessuno squalificato</div>") + elenco("🟨 Diffidati", [...df.keys()]) : "") + elenco("🚑 Infortunati (segnati da te)", [...inf]) };
-    $("formInfo").innerHTML = rosa(bozza.t).length ? `<div class="frm-info">${comp !== "Serie A" ? `<div>🏆 Partita di ${comp}: le squalifiche di campionato qui non contano. Se qualcuno è squalificato in coppa, segnalo con 🚑.</div>` : ""}${lati.map(info).join("")}
-      <div>Tocca un cerchio sul campo per scegliere il giocatore: in basso ${C.esc(bozza.t)}${conAvv() ? `, in alto ${C.esc(avversaria())}` : ""}. Nella lista puoi segnare gli infortunati con 🚑.</div></div>` : `<p class="empty">La rosa di ${bozza.t} non è disponibile.</p>`;
+      return `<div class="frm-infot">${kit(t)}<b>${C.esc(t)}</b></div>` + (comp === "Serie A" ? (elenco("🟥 Squalificati", [...sq.keys()]) || "<div>🟥 Nessuno squalificato</div>") + elenco("🟨 Diffidati", [...df.keys()]) : "") + elenco("<span class=croce>✚</span> Infortunati (segnati da te)", [...inf]) };
+    $("formInfo").innerHTML = rosa(bozza.t).length ? `<div class="frm-info">${comp !== "Serie A" ? `<div>🏆 Partita di ${comp}: le squalifiche di campionato qui non contano. Se qualcuno è squalificato in coppa, segnalo con <span class=croce>✚</span>.</div>` : ""}${lati.map(info).join("")}
+      <div>Tocca un cerchio sul campo per scegliere il giocatore: in basso ${C.esc(bozza.t)}${conAvv() ? `, in alto ${C.esc(avversaria())}` : ""}. Nella lista puoi segnare gli infortunati con <span class=croce>✚</span>.</div></div>` : `<p class="empty">La rosa di ${bozza.t} non è disponibile.</p>`;
     if (comp === "Serie A" && typeof cartelliniSquadra === "function"){ const ch = cartelliniSquadra(bozza.t); if (ch){ $("formInfo").insertAdjacentHTML("beforeend", `<div class="frm-crt">${ch}</div>`); cartelliniLive(bozza.t) } }
     $("formPitch").style.opacity = bloccata() ? ".4" : "";
     if (bloccata()){
@@ -1929,14 +1933,14 @@ document.addEventListener("click", e => {
       const sq = squal(t, comp), df = diff(t, comp), inf = infortunati(t), cartN = new Map(((R.squadre[t] || {}).cart || []).map(x => [x[0], [x[1], x[2]]]));
       const riga = p => {
         const [n, , num] = p, no = sq.has(n) || inf.has(n), dove = xi.indexOf(n), cc = comp === "Serie A" ? cartN.get(n) : null;
-        const tag = [sq.has(n) && `🟥 squalificato (${sq.get(n)})`, inf.has(n) && "🚑 infortunato", df.has(n) && `⚠️ diffidato`, cc && cc[0] && `🟨 ${cc[0]} ammonizion${cc[0] === 1 ? "e" : "i"}`, cc && cc[1] && `🟥 ${cc[1]} espulsion${cc[1] === 1 ? "e" : "i"}`, dove >= 0 && dove !== i && "già in campo"].filter(Boolean).join(" · ");
+        const tag = [sq.has(n) && `🟥 squalificato (${sq.get(n)})`, inf.has(n) && "<span class=croce>✚</span> infortunato", df.has(n) && `⚠️ diffidato`, cc && cc[0] && `🟨 ${cc[0]} ammonizion${cc[0] === 1 ? "e" : "i"}`, cc && cc[1] && `🟥 ${cc[1]} espulsion${cc[1] === 1 ? "e" : "i"}`, dove >= 0 && dove !== i && "già in campo"].filter(Boolean).join(" · ");
         return `<div class="p"><button type="button" data-n="${C.esc(n)}" ${no ? "disabled" : ""}><span class="num">${num ?? ""}</span><span>${C.esc(n)}${tag ? `<br><span class="tag">${tag}</span>` : ""}</span></button>
-          <button type="button" class="inf" data-inf="${C.esc(n)}" aria-pressed="${inf.has(n)}" title="Segna o togli infortunato">🚑</button></div>`;
+          <button type="button" class="inf" data-inf="${C.esc(n)}" aria-pressed="${inf.has(n)}" title="Segna o togli infortunato"><span class=croce>✚</span></button></div>`;
       };
       const gruppi = ["P", "D", "C", "A"].sort((a, b) => (b === ruolo) - (a === ruolo));
-      return `<h2>${kit(t)}${C.esc(t)}: ${NOME_RUOLO[ruolo].toLowerCase()}</h2><p class="sub">Scegli chi gioca in questo posto. 🚑 segna un infortunato: non si potrà schierare.</p>
+      return `<h2>${kit(t)}${C.esc(t)}: ${NOME_RUOLO[ruolo].toLowerCase()}</h2><p class="sub">Scegli chi gioca in questo posto. <span class=croce>✚</span> segna un infortunato: non si potrà schierare.</p>
         ${xi[i] ? `<div class="sch-acts" style="justify-content:flex-start"><button type="button" class="sch-btn" data-togli="1">Lascia vuoto questo posto</button></div>` : ""}
-        <div class="frm-pick">${gruppi.map(g => { const ps = rosa(t).filter(p => p[1] === g); return ps.length ? `<div class="g">${({ P: "Portieri", D: "Difensori", C: "Centrocampisti", A: "Attaccanti" })[g]}</div>${ps.map(riga).join("")}` : "" }).join("")}</div>`;
+        <div class="frm-pick">${gruppi.map(g => { const ps = rosa(t).filter(p => p[1] === g && !new Set(segnati[t] || []).has(p[0])); return ps.length ? `<div class="g">${({ P: "Portieri", D: "Difensori", C: "Centrocampisti", A: "Attaccanti" })[g]}</div>${ps.map(riga).join("")}` : "" }).join("")}</div>`;
     };
     const box = pop.open(disegna());
     const ridisegna = () => { box.querySelector(".box").innerHTML = `<button class="x" type="button" aria-label="Chiudi">✕</button>` + disegna() };
